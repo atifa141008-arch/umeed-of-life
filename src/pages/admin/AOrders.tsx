@@ -6,7 +6,7 @@ import Icon from '../../components/Icon'
 import { EmptyState, Notice, PageLoading } from '../vendor/dashboard/parts'
 import { Chips, SearchInput, Stat } from './bits'
 
-const FILTERS: [string, string][] = [['all', 'All'], ['new', 'New'], ['accepted', 'Accepted'], ['processing', 'Processing'], ['shipped', 'Shipped'], ['delivered', 'Delivered'], ['cancelled', 'Cancelled']]
+const FILTERS: [string, string][] = [['all', 'All'], ['awaiting_payment', 'Awaiting payment'], ['new', 'New'], ['accepted', 'Accepted'], ['processing', 'Processing'], ['shipped', 'Shipped'], ['delivered', 'Delivered'], ['cancelled', 'Cancelled']]
 
 export default function AOrders() {
   const { data, loading, error, reload } = useRows(() => supabase.from('vendor_orders').select('*, vendors(store_name), order_items(*)').order('created_at', { ascending: false }).limit(100))
@@ -65,7 +65,7 @@ export default function AOrders() {
                   <div className="flex justify-between text-xs text-gray-600"><span>Subtotal {pkr(o.subtotal)}</span><span>Commission {pkr(o.commission_amount)}</span></div>
                 </div>
               </div>
-              {(o.status === 'shipped' || !['delivered', 'cancelled'].includes(o.status)) && (
+              {!['awaiting_payment', 'delivered', 'cancelled'].includes(o.status) && (
                 <footer className="flex flex-wrap gap-2 border-t border-gray-100 px-5 py-3">
                   {o.status === 'shipped' && <button onClick={() => set(o.id, 'delivered')} className="btn-red btn-sm !py-2">Mark delivered</button>}
                   {!['delivered', 'cancelled'].includes(o.status) && <button onClick={() => confirm('Cancel this shipment?') && set(o.id, 'cancelled')} className="btn-red-outline btn-sm !py-2">Cancel</button>}

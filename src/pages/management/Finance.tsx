@@ -1,3 +1,4 @@
+import MarketplacePayments from './MarketplacePayments'
 import { FormEvent, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
@@ -48,6 +49,7 @@ export default function Finance() {
           <StatCard label="Orders" value={sum.orders} />
         </div>
       )}
+      <MarketplacePayments />
       {msg && <p className="rounded-xl bg-brand-50 p-3 text-sm text-brand-800">{msg}</p>}
 
       <section>

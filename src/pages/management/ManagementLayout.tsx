@@ -25,7 +25,7 @@ function usePending() {
   }, [load])
   return c
 }
-const BADGE: Record<string, string> = { messages: 'messages', mp_applications: 'applications', mp_products: 'products', mp_orders: 'orders' }
+const BADGE: Record<string, string> = { messages: 'messages', mp_applications: 'applications', mp_products: 'products', mp_orders: 'orders', finance: 'payments' }
 
 function useOutside(ref: React.RefObject<HTMLElement>, on: () => void) {
   useEffect(() => {
@@ -144,6 +144,7 @@ export default function ManagementLayout() {
   const alerts = [
     ['messages', 'New messages', 'messages'], ['applications', 'Vendor applications to review', 'applications'],
     ['products', 'Products waiting for review', 'products'], ['orders', 'New vendor orders', 'orders'],
+    ['payments', 'Payments to review', 'finance'],
   ] as const
   const total = alerts.reduce((s, [k]) => s + (counts[k] ?? 0), 0)
 

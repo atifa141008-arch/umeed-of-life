@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext'
 import { Row, dt, pkr } from '../../lib/format'
 import { StatusBadge, useRows } from '../../components/ui'
 import Icon from '../../components/Icon'
+import { paymentPath, wallets } from '../../lib/payments'
 
 const STEPS = ['new', 'accepted', 'processing', 'shipped', 'delivered']
 const LABEL: Record<string, string> = { new: 'Placed', accepted: 'Accepted', processing: 'Packing', shipped: 'Shipped', delivered: 'Delivered' }
@@ -43,7 +44,7 @@ export default function Account() {
     setMsg(error ? { ok: false, text: error.message } : { ok: true, text: 'Your details were saved.' }); refreshProfile()
   }
   const name = profile?.full_name || profile?.email || 'Customer'
-  const spent = data.filter((o: Row) => o.status !== 'cancelled').reduce((s: number, o: Row) => s + Number(o.total), 0)
+  const spent = data.filter((o: Row) => o.status !== 'cancelled' && (o.payment_method === 'cod' || o.payment_status === 'paid')).reduce((s: number, o: Row) => s + Number(o.total), 0)
 
   return (
     <div className="bg-gray-50/70">
@@ -78,6 +79,12 @@ export default function Account() {
                     <div className="text-right"><p className="font-sans text-base font-bold text-ink">{pkr(o.total)}</p><p className="text-xs text-gray-500">{o.payment_method.toUpperCase()} • {o.payment_status}</p></div>
                   </header>
                   <div className="space-y-3 p-4">
+                    {Object.hasOwnProperty.call(wallets, o.payment_method) && (
+                      <Link to={paymentPath(o.id)} className="inline-flex items-center gap-2 text-sm font-bold text-mred-700">
+                        {o.payment_status === 'paid' ? 'View payment receipt' : o.payment_status === 'pending' ? 'Continue or check payment' : 'Payment details'}
+                        <Icon name="arrow" className="h-4 w-4" />
+                      </Link>
+                    )}
                     {o.vendor_orders?.map((vo: Row) => (
                       <div key={vo.id} className="rounded-xl bg-peach-50 p-4 text-sm">
                         <div className="flex flex-wrap items-center gap-2"><Icon name="store" className="h-4 w-4 text-mred-600" /><b className="text-ink">{vo.order_items?.[0]?.vendor_name}</b><StatusBadge s={vo.status} />
@@ -86,7 +93,7 @@ export default function Account() {
                           <li key={i.id} className="flex items-center gap-3">
                             <div className="h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-white ring-1 ring-gray-200">{i.image_url && <img src={i.image_url} alt="" className="h-full w-full object-cover" />}</div>
                             <span className="min-w-0 flex-1 truncate">{i.product_name} <span className="text-gray-500">× {i.quantity}</span></span><span className="font-semibold">{pkr(i.line_total)}</span></li>))}</ul>
-                        <Track status={vo.status} />
+                        {vo.status === 'awaiting_payment' ? <p className="mt-3 text-xs text-gray-600">Shipping starts after payment is verified.</p> : <Track status={vo.status} />}
                       </div>))}
                   </div>
                 </article>))}

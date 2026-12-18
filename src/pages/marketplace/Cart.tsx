@@ -15,7 +15,7 @@ export function useCartDetails() {
   const subtotal = items.reduce((s, x) => s + (x.p!.sale_price ?? x.p!.price) * x.qty, 0)
   const vendorCount = new Set(items.map((x) => x.p!.vendors?.id)).size
   const delivery = vendorCount * fee
-  return { items, loading, subtotal, delivery, total: subtotal + delivery, vendorCount }
+  return { items, loading: loading || settings.loading, subtotal, delivery, total: subtotal + delivery, vendorCount }
 }
 
 export default function Cart() {

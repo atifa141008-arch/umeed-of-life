@@ -1,0 +1,6 @@
+# Both endpoints authenticate inside the handler. The gateway cannot send a Supabase JWT.
+[functions.raast-payment]
+verify_jwt = false
+
+[functions.raast-webhook]
+verify_jwt = false

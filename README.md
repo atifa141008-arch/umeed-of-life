@@ -67,3 +67,7 @@ The team opens **Dashboard → Vendor applications** (or `/marketplace/admin`), 
 then chooses **Approve & activate**, **Request more information** or **Decline** (a note is required and the applicant sees it).
 Approved vendors can sign in to their dashboard immediately. Declined applicants can correct their details and apply again.
 Already-created accounts that are stuck as "unconfirmed": run `update auth.users set email_confirmed_at = now() where email_confirmed_at is null;`
+
+## Marketplace payments
+
+See [PAYMENTS.md](PAYMENTS.md) for the payment migration, manual wallet verification, optional Raast Dynamic QR, test coverage and rollout. Apply `supabase/payments.sql` after the base SQL scripts. Existing COD checkout continues to work while wallet methods are disabled.

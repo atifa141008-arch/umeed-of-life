@@ -37,6 +37,7 @@ import MAbout from './pages/marketplace/About'
 import Policy from './pages/marketplace/Policy'
 import Cart from './pages/marketplace/Cart'
 import Checkout from './pages/marketplace/Checkout'
+import PaymentPage from './pages/marketplace/PaymentPage'
 import Account from './pages/marketplace/Account'
 import MarketLogin from './pages/marketplace/MarketLogin'
 
@@ -112,6 +113,8 @@ export default function App() {
               </Route>
               <Route path="*" element={<MarketNotFound home="/marketplace/vendor" label="Back to vendor page" />} />
             </Route>
+
+            <Route path="/marketplace/payment/:orderId" element={<RequireRole roles={['customer']} loginPath={M_LOGIN}><PaymentPage /></RequireRole>} />
 
             {/* ===== Marketplace (shopping only) ===== */}
             <Route path="/marketplace" element={<MarketplaceLayout />}>
