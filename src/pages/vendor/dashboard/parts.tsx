@@ -6,8 +6,8 @@ import Icon from '../../../components/Icon'
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 className="text-2xl font-bold text-ink md:text-[1.7rem]">{title}</h1>
+      <div className="min-w-0">
+        <h1 className="break-words text-2xl font-bold text-ink md:text-[1.7rem]">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-gray-500">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -39,7 +39,7 @@ export function Kpi({ label, value, icon, tone = 'red', hint }: { label: string;
         <p className="text-xs font-medium text-gray-500">{label}</p>
         <span className={`grid h-9 w-9 place-items-center rounded-xl ${TONES[tone]}`}><Icon name={icon} className="h-[18px] w-[18px]" /></span>
       </div>
-      <p className="mt-2 font-sans text-2xl font-bold tracking-tight text-ink sm:text-[1.65rem]">{value}</p>
+      <p className="mt-2 break-words font-sans text-xl font-bold tracking-tight text-ink min-[390px]:text-2xl sm:text-[1.65rem]">{value}</p>
       {hint && <p className="mt-0.5 text-xs text-gray-400">{hint}</p>}
     </div>
   )

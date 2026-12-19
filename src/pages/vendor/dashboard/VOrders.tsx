@@ -1,116 +1,105 @@
+import { useSeller } from '../../../lib/seller'
 import { useState } from 'react'
 import { supabase } from '../../../lib/supabase'
 import { Row, dt, pkr } from '../../../lib/format'
-import { StatusBadge, useRows } from '../../../components/ui'
+import { useRows } from '../../../components/ui'
 import Icon from '../../../components/Icon'
-import { EmptyState, Notice, PageHeader, PageLoading } from './parts'
+import { OrderBadge, Timeline, openSlip, useOrderEvents } from '../../../lib/orderFlow'
+import { EmptyState, Notice, PageHeader, PageLoading, shortDate } from './parts'
 
-const STEPS = ['new', 'confirmed', 'packed', 'shipped', 'delivered']
-const FILTERS = [['all', 'All'], ['new', 'New'], ['confirmed', 'Confirmed'], ['packed', 'Packed'], ['accepted', 'Accepted'], ['processing', 'Processing'], ['shipped', 'Shipped'], ['delivered', 'Delivered'], ['cancelled', 'Cancelled']]
+const TABS: [string, string][] = [['confirmed', 'To pack'], ['packed', 'Packed'], ['shipped', 'Dispatched'], ['delivered', 'Delivered'], ['closed', 'Returned / cancelled'], ['all', 'All']]
+const inTab = (o: Row, t: string) => (t === 'all' ? true : t === 'closed' ? ['returned', 'cancelled'].includes(o.status) : o.status === t)
 
-function Stepper({ status }: { status: string }) {
-  if (status === 'cancelled') return null
-  const at = Math.max(STEPS.indexOf(status), 0)
-  return (
-    <ol className="mt-4 flex items-center" aria-label="Order progress">
-      {STEPS.map((s, i) => (
-        <li key={s} className={`flex items-center ${i < STEPS.length - 1 ? 'flex-1' : ''}`}>
-          <span className="flex flex-col items-center gap-1">
-            <span className={`grid h-6 w-6 place-items-center rounded-full text-[10px] font-bold ${i <= at ? 'bg-mred-600 text-white' : 'bg-gray-100 text-gray-400'}`}>
-              {i < at ? <Icon name="check" className="h-3.5 w-3.5" /> : i + 1}</span>
-            <span className={`hidden text-[10px] font-medium capitalize sm:block ${i <= at ? 'text-ink' : 'text-gray-400'}`}>{s}</span>
-          </span>
-          {i < STEPS.length - 1 && <span className={`mx-1 mb-0 h-0.5 flex-1 rounded sm:mb-4 ${i < at ? 'bg-mred-600' : 'bg-gray-100'}`} />}
-        </li>
-      ))}
-    </ol>
-  )
+function payoutLine(o: Row) {
+  if (o.payout_status === 'released') return { tone: 'text-green-700', text: `Paid out on ${shortDate(o.released_at)}${o.payout_reference ? ` • ${o.payout_reference}` : ''}` }
+  if (o.payout_status === 'pending') {
+    if (new Date(o.release_after) > new Date()) return { tone: 'text-amber-700', text: `Pending — held until ${shortDate(o.release_after)} (warranty period)` }
+    return { tone: 'text-blue-700', text: 'Pending release by Umeed' }
+  }
+  return null
 }
 
 export default function VOrders() {
-  const { data, loading, error, reload } = useRows(() => supabase.from('vendor_orders').select('*, order_items(*)').order('created_at', { ascending: false }))
-  const [msg, setMsg] = useState('')
-  const [filter, setFilter] = useState('all')
-  const [ship, setShip] = useState<Record<string, { courier: string; tracking: string }>>({})
+  const {vendor,refreshOrders}=useSeller()
+  const { data, loading, error, reload } = useRows(() => supabase.from('vendor_orders').select('*, order_items(*)').eq('vendor_id',vendor.id).order('created_at', { ascending: false }), [vendor.id])
+  const { events } = useOrderEvents(data.filter((o: Row) => ['shipped', 'delivered', 'returned'].includes(o.status)).map((o: Row) => o.id))
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const [tab, setTab] = useState('confirmed')
 
-  const update = async (id: string, patch: Row) => {
-    const { error } = await supabase.from('vendor_orders').update(patch).eq('id', id)
-    setMsg(error ? error.message : ''); reload()
+  const packed = async (o: Row) => {
+    if (!confirm(`Mark ${o.order_number} as packed? The Umeed team will then arrange courier pickup.`)) return
+    const { error } = await supabase.from('vendor_orders').update({ status: 'packed' }).eq('id', o.id).eq('vendor_id',vendor.id).eq('status','confirmed').select('id').single()
+    setMsg(error ? { ok: false, text: error.message } : { ok: true, text: `${o.order_number} marked as packed. The Umeed team will dispatch it.` }); reload()
+    if(!error){setTab('packed');refreshOrders()}
   }
-  const countOf = (f: string) => (f === 'all' ? data.length : data.filter((o: Row) => o.status === f).length)
+  const slip = async (path: string) => { const e = await openSlip(path); if (e) setMsg({ ok: false, text: e }) }
 
   if (loading) return <PageLoading />
   if (error) return <Notice tone="red">{error}</Notice>
-  const shown = filter === 'all' ? data : data.filter((o: Row) => o.status === filter)
+  const n = (t: string) => data.filter((o: Row) => inTab(o, t)).length
+  const shown = data.filter((o: Row) => inTab(o, tab))
 
   return (
     <div>
-      <PageHeader title="Orders" subtitle="Accept, process and ship the orders placed on your products." />
-      {msg && <div className="mb-4"><Notice tone="red">{msg}</Notice></div>}
-      {!data.length ? <EmptyState icon="bag" title="No orders yet" text="When a customer orders one of your products it will appear here." /> : (
+      <PageHeader title="Orders" subtitle="The Umeed team confirms every order before it reaches you. Pack it and select Mark as packed. Umeed handles courier pickup and delivery." />
+      {msg && <div className="mb-4"><Notice tone={msg.ok ? 'green' : 'red'}>{msg.text}</Notice></div>}
+      {!data.length ? <EmptyState icon="bag" title="No orders yet" text="Orders appear here after the Umeed team confirms them." /> : (
         <>
           <div className="no-scrollbar -mx-1 mb-5 flex gap-2 overflow-x-auto px-1 pb-1">
-            {FILTERS.map(([k, l]) => (
-              <button key={k} onClick={() => setFilter(k)}
-                className={`flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold ${filter === k ? 'bg-mred-600 text-white' : 'bg-white text-gray-700 ring-1 ring-gray-200 hover:bg-gray-50'}`}>
-                {l}<span className={`rounded-full px-1.5 text-[11px] ${filter === k ? 'bg-white/25' : 'bg-gray-100 text-gray-500'}`}>{countOf(k)}</span>
-              </button>))}
+            {TABS.map(([k, l]) => (
+              <button key={k} onClick={() => setTab(k)} className={`flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold ${tab === k ? 'bg-mred-600 text-white' : 'bg-white text-gray-700 ring-1 ring-gray-200 hover:bg-gray-50'}`}>
+                {l}<span className={`rounded-full px-1.5 text-[11px] ${tab === k ? 'bg-white/25' : k === 'confirmed' && n(k) > 0 ? 'bg-mred-600 text-white' : 'bg-gray-100 text-gray-500'}`}>{n(k)}</span></button>))}
           </div>
-          {!shown.length && <EmptyState icon="list" title="Nothing here" text="No orders match this filter." />}
+          {!shown.length && <EmptyState icon="list" title="Nothing here" text={tab === 'confirmed' ? 'No orders are waiting to be packed.' : 'No orders in this view.'} />}
           <div className="space-y-4">
             {shown.map((o: Row) => {
-              const s = ship[o.id] ?? { courier: '', tracking: '' }
+              const pay = payoutLine(o)
               return (
                 <article key={o.id} className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
                   <header className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 bg-gray-50/60 px-5 py-3.5">
-                    <div><p className="font-sans text-[15px] font-bold text-ink">{o.order_number}</p><p className="text-xs text-gray-500">{dt(o.created_at)}</p></div>
-                    <StatusBadge s={o.status} />
+                    <div><p className="font-sans text-[15px] font-bold text-ink">{o.order_number}</p><p className="text-xs text-gray-500">Confirmed {dt(o.confirmed_at ?? o.created_at)}</p></div>
+                    <OrderBadge s={o.status} a="vendor" />
                   </header>
-                  <div className="px-5 pb-5 pt-1">
-                    <Stepper status={o.status} />
-                    <div className="mt-5 grid gap-5 lg:grid-cols-5">
-                      <ul className="space-y-3 lg:col-span-3">
-                        {o.order_items.map((i: Row) => (
-                          <li key={i.id} className="flex items-center gap-3">
-                            <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-peach-50">{i.image_url && <img src={i.image_url} alt="" className="h-full w-full object-cover" />}</div>
-                            <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-ink">{i.product_name}</p><p className="text-xs text-gray-500">Qty {i.quantity} × {pkr(i.unit_price)}</p></div>
-                            <p className="text-sm font-semibold">{pkr(i.line_total)}</p>
-                          </li>))}
-                      </ul>
-                      <div className="space-y-3 lg:col-span-2">
-                        <div className="rounded-xl bg-gray-50 p-3.5 text-sm">
-                          <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">Deliver to</p>
-                          <p className="mt-1 font-semibold text-ink">{o.ship_name}</p>
-                          <p className="text-gray-600">{o.ship_phone}</p><p className="text-gray-600">{o.ship_address}, {o.ship_city}</p>
-                        </div>
-                        <dl className="space-y-1 text-sm">
-                          <div className="flex justify-between text-gray-600"><dt>Subtotal</dt><dd>{pkr(o.subtotal)}</dd></div>
-                          <div className="flex justify-between text-gray-600"><dt>Commission ({o.commission_rate}%)</dt><dd>− {pkr(o.commission_amount)}</dd></div>
-                          <div className="flex justify-between border-t border-gray-100 pt-1.5 font-bold text-ink"><dt>You receive</dt><dd>{pkr(o.vendor_payable)}</dd></div>
-                        </dl>
-                      </div>
+                  <div className="grid gap-5 p-5 lg:grid-cols-5">
+                    <ul className="space-y-3 lg:col-span-3">
+                      {o.order_items.map((i: Row) => (
+                        <li key={i.id} className="flex items-center gap-3">
+                          <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-peach-50">{i.image_url && <img src={i.image_url} alt="" className="h-full w-full object-cover" />}</div>
+                          <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-ink">{i.product_name}{i.variant_name && ' · '+i.variant_name}</p><p className="text-xs text-gray-500">Qty {i.quantity} × {pkr(i.unit_price)}</p></div>
+                          <p className="text-sm font-semibold">{pkr(i.line_total)}</p>
+                        </li>))}
+                    </ul>
+                    <div className="space-y-3 lg:col-span-2">
+                      <p className="rounded-xl bg-gray-50 p-3.5 text-sm text-gray-600">Deliver to <b className="text-ink">{o.ship_name}</b>, {o.ship_city}<br /><span className="text-xs text-gray-400">Courier and delivery are handled by the Umeed team.</span></p>
+                      <dl className="space-y-1 text-sm">
+                        <div className="flex justify-between text-gray-600"><dt>Subtotal</dt><dd>{pkr(o.subtotal)}</dd></div>
+                        <div className="flex justify-between text-gray-600"><dt>Commission ({o.commission_rate}%)</dt><dd>− {pkr(o.commission_amount)}</dd></div>
+                        <div className="flex justify-between border-t border-gray-100 pt-1.5 font-bold text-ink"><dt>You receive</dt><dd>{pkr(o.vendor_payable)}</dd></div>
+                      </dl>
                     </div>
-
-                    {o.status === 'confirmed' && <button onClick={() => update(o.id, {status:'packed'})} className="btn-red btn-sm mt-4 !py-2">Mark as packed</button>}
-                    {o.status === 'packed' && <p className="mt-4 text-sm text-gray-600">Packed · Awaiting dispatch by Umeed.</p>}
-                    {(['new', 'accepted', 'processing'].includes(o.status) || o.status === 'shipped') && (
-                      <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-4">
-                        {o.status === 'new' && <button onClick={() => update(o.id, { status: 'accepted' })} className="btn-red btn-sm !py-2">Accept order</button>}
-                        {o.status === 'accepted' && <button onClick={() => update(o.id, { status: 'processing' })} className="btn-red btn-sm !py-2">Start processing</button>}
-                        {o.status === 'processing' && (
-                          <>
-                            <input aria-label="Courier" placeholder="Courier" value={s.courier} onChange={(e) => setShip({ ...ship, [o.id]: { ...s, courier: e.target.value } })} className="input !w-36 !py-2" />
-                            <input aria-label="Tracking number" placeholder="Tracking no." value={s.tracking} onChange={(e) => setShip({ ...ship, [o.id]: { ...s, tracking: e.target.value } })} className="input !w-44 !py-2" />
-                            <button disabled={!s.courier || !s.tracking} onClick={() => update(o.id, { status: 'shipped', courier: s.courier, tracking_number: s.tracking })} className="btn-red btn-sm !py-2">Mark shipped</button>
-                          </>
-                        )}
-                        {['new', 'accepted'].includes(o.status) && <button onClick={() => confirm('Cancel this order?') && update(o.id, { status: 'cancelled' })} className="btn-red-outline btn-sm !py-2">Cancel order</button>}
-                        {o.status === 'shipped' && <p className="flex items-center gap-2 text-xs text-gray-500"><Icon name="truck" className="h-4 w-4" />{o.courier} • {o.tracking_number} — delivery is confirmed by the marketplace team.</p>}
-                      </div>
-                    )}
                   </div>
-                </article>
-              )
+
+                  {o.status === 'confirmed' && (
+                    <footer className="flex flex-wrap items-center gap-3 border-t border-gray-100 px-5 py-3.5">
+                      <button onClick={() => packed(o)} className="btn-red btn-sm !py-2"><Icon name="package" className="mr-1.5 h-4 w-4" />Mark as packed</button>
+                      <span className="text-xs text-gray-500">Pack the items securely, then mark packed. You will get a dispatch slip to attach.</span>
+                    </footer>)}
+                  {o.status === 'packed' && <div className="border-t border-gray-100 bg-indigo-50/60 px-5 py-3.5 text-sm text-indigo-900"><Icon name="clock" className="mr-1.5 inline h-4 w-4" />Packed {dt(o.packed_at)}. Waiting for the Umeed team to book the courier and send you the dispatch slip.</div>}
+                  {['shipped', 'delivered', 'returned'].includes(o.status) && o.tracking_number && (
+                    <div className="grid gap-5 border-t border-gray-100 px-5 py-4 lg:grid-cols-2">
+                      <div className="space-y-3 text-sm">
+                        <p className="break-all font-semibold text-ink"><Icon name="truck" className="mr-2 inline h-4 w-4" />{o.courier} • Tracking {o.tracking_number}</p>
+                        {o.status === 'shipped' && o.slip_path && (
+                          <div className="rounded-xl border border-dashed border-mred-300 bg-peach-50 p-3.5"><p className="text-xs text-gray-700">Print this slip and attach it to the parcel for the courier.</p>
+                            <button onClick={() => slip(o.slip_path)} className="btn-red btn-sm mt-2 !py-2"><Icon name="file" className="mr-1.5 h-4 w-4" />Open dispatch slip</button></div>)}
+                        {o.tracking_url && /^https?:\/\//i.test(o.tracking_url) && <a href={o.tracking_url} target="_blank" rel="noreferrer" className="inline-block text-xs font-semibold text-mred-600 hover:underline">Open courier tracking →</a>}
+                      </div>
+                      <div><p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">Tracking</p><Timeline events={(events[o.id] ?? []).filter((e) => e.title !== 'Order placed')} /></div>
+                    </div>)}
+                  {pay && o.status === 'delivered' && <div className={`border-t border-gray-100 px-5 py-3 text-sm font-medium ${pay.tone}`}><Icon name="wallet" className="mr-1.5 inline h-4 w-4" />{pay.text} <span className="font-bold">({pkr(o.vendor_payable)})</span></div>}
+                  {o.status === 'returned' && <div className="border-t border-gray-100 bg-orange-50/60 px-5 py-3.5 text-sm text-orange-900">This parcel came back to you on {dt(o.returned_at)}. Return charges of <b>{pkr(o.return_charge)}</b> were deducted from your account.</div>}
+                  {o.status === 'cancelled' && <div className="border-t border-gray-100 px-5 py-3 text-sm text-gray-600">Cancelled by the Umeed team{o.decline_reason ? `: ${o.decline_reason}` : '.'}</div>}
+                </article>)
             })}
           </div>
         </>

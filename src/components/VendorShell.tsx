@@ -29,6 +29,8 @@ export default function VendorShell() {
   const action = role === 'vendor' ? { to: `${B}/dashboard`, label: 'Dashboard' }
     : role === 'applicant' ? { to: `${B}/application-status`, label: 'My application' } : null
 
+  if (pathname.startsWith(B + '/dashboard')) return <Outlet />
+
   return (
     <div className="flex min-h-screen flex-col bg-white">
       <header className="sticky top-0 z-40 border-b border-peach-200 bg-white/95 backdrop-blur">

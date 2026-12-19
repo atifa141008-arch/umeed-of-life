@@ -1,4 +1,5 @@
 import { KeyboardEvent, useState } from 'react'
+import { Photo } from './ListingMedia'
 import Icon from '../../../components/Icon'
 import { pkr } from '../../../lib/format'
 import { Notice, num } from './parts'
@@ -6,7 +7,7 @@ import { Notice, num } from './parts'
 export type OptionGroup = { name: string; values: string[] }
 export type Variant = {
   id: string; name: string; options: Record<string, string>
-  sku: string; price: string; sale_price: string; stock: string; custom?: boolean
+  sku: string; price: string; sale_price: string; stock: string; image_url?: string | null; custom?: boolean
 }
 
 export const MAX_VARIANTS = 100
@@ -16,7 +17,7 @@ const uid = () => crypto.randomUUID()
 /** Every combination of the option values, e.g. Size [S,M] x Color [Red] -> S/Red, M/Red */
 function combos(groups: OptionGroup[]): [string, string][][] {
   return groups.reduce<[string, string][][]>(
-    (acc, g) => acc.flatMap((a) => g.values.map((v) => [...a, [g.name.trim(), v] as [string, string]])), [[]])
+    (acc, g) => acc.flatMap((a) => g.values.slice(0,MAX_VARIANTS).map((v) => [...a, [g.name.trim(), v] as [string, string]])).slice(0,MAX_VARIANTS), [[]])
 }
 
 /** Rebuilds the generated variant rows after the options change, keeping anything already typed. */
@@ -46,7 +47,7 @@ export function fromRows(rows: Record<string, any>[]): { groups: OptionGroup[]; 
       if (!g.values.includes(options[k])) g.values.push(options[k])
     })
     return {
-      id: r.id, name: r.name, options, sku: r.sku ?? '', price: String(r.price ?? ''), sale_price: r.sale_price == null ? '' : String(r.sale_price),
+      id: r.id, name: r.name, options, image_url: r.image_url??null, sku: r.sku ?? '', price: String(r.price ?? ''), sale_price: r.sale_price == null ? '' : String(r.sale_price),
       stock: String(r.stock ?? 0), custom: keys.length === 0,
     }
   })
@@ -69,11 +70,11 @@ function TagInput({ values, onChange, placeholder }: { values: string[]; onChang
   return (
     <div className="flex min-h-[46px] flex-wrap items-center gap-1.5 rounded-xl border border-gray-300 bg-white px-2.5 py-1.5 focus-within:border-brand-600">
       {values.map((v) => (
-        <span key={v} className="inline-flex items-center gap-1 rounded-full bg-peach-100 py-1 pl-3 pr-1.5 text-xs font-semibold text-mred-700">
+        <span key={v} className="inline-flex max-w-full items-center gap-1 break-all rounded-full bg-peach-100 py-1 pl-3 pr-1.5 text-xs font-semibold text-mred-700">
           {v}<button type="button" aria-label={`Remove ${v}`} onClick={() => onChange(values.filter((x) => x !== v))} className="grid h-4 w-4 place-items-center rounded-full hover:bg-mred-600 hover:text-white"><Icon name="close" className="h-3 w-3" /></button>
         </span>))}
       <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={key} onBlur={() => add(text)} placeholder={values.length ? '' : placeholder}
-        className="min-w-[8rem] flex-1 border-0 bg-transparent px-1 py-1 text-sm outline-none" />
+        className="w-32 min-w-[8rem] flex-1 border-0 bg-transparent px-1 py-1 text-sm outline-none" />
     </div>
   )
 }
@@ -81,7 +82,8 @@ function TagInput({ values, onChange, placeholder }: { values: string[]; onChang
 const money = 'input !rounded-lg !py-2 !pl-11 !pr-2 text-right'
 const plain = 'input !rounded-lg !py-2 !px-2.5'
 
-export default function VariantsEditor({ groups, setGroups, variants, setVariants }: {
+export default function VariantsEditor({ groups, setGroups, variants, setVariants, onPhoto }: {
+  onPhoto: (v:Variant, file:File|null)=>void
   groups: OptionGroup[]; setGroups: (g: OptionGroup[]) => void; variants: Variant[]; setVariants: (v: Variant[]) => void
 }) {
   const [bulkPrice, setBulkPrice] = useState('')
@@ -95,13 +97,13 @@ export default function VariantsEditor({ groups, setGroups, variants, setVariant
 
   const effective = variants.map((v) => { const p = num(v.price), s = num(v.sale_price); return Number.isFinite(s) && s < p ? s : p }).filter(Number.isFinite)
   const stock = variants.reduce((t, v) => t + (Number.isFinite(num(v.stock)) ? num(v.stock) : 0), 0)
-  const tooMany = combos(groups.filter((g) => g.name.trim() && g.values.length)).length > MAX_VARIANTS
+  const tooMany = groups.reduce((n,g)=>n*(g.name.trim()&&g.values.length?g.values.length:1),1) > MAX_VARIANTS
 
   return (
     <div className="space-y-6">
       {/* 1. options */}
       <div>
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div><h3 className="font-sans text-sm font-bold text-ink">Options</h3><p className="text-xs text-gray-500">Add what customers can choose, e.g. Size or Color. Type a value and press Enter.</p></div>
           {groups.length < MAX_GROUPS && <button type="button" onClick={() => setGroups([...groups, { name: '', values: [] }])} className="btn-red-outline btn-sm"><Icon name="plus" className="mr-1 h-3.5 w-3.5" />Add option</button>}
         </div>
@@ -144,8 +146,9 @@ export default function VariantsEditor({ groups, setGroups, variants, setVariant
                 const p = num(v.price), s = num(v.sale_price)
                 const bad = Number.isFinite(s) && Number.isFinite(p) && s >= p
                 return (
-                  <li key={v.id} className="grid grid-cols-2 items-end gap-2 p-3 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,.8fr)_40px] md:items-center">
-                    <div className="col-span-2 md:col-span-1">
+                  <li key={v.id} className="grid grid-cols-1 items-end gap-2 p-3 min-[370px]:grid-cols-2 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,.8fr)_40px] md:items-center">
+                    <div className="min-w-0 break-words min-[370px]:col-span-2 md:col-span-1">
+                      <div className="mb-2"><Photo label={(v.name||'Variant')+' variant photo'} url={v.image_url} onChange={file=>onPhoto(v,file)}/></div>
                       {v.custom
                         ? <input aria-label="Variant name" value={v.name} onChange={(e) => patch(v.id, { name: e.target.value })} placeholder="Variant name" className={plain} />
                         : <div><p className="text-sm font-semibold text-ink">{v.name}</p><p className="text-[11px] text-gray-400">{Object.entries(v.options).map(([k, val]) => `${k}: ${val}`).join(' • ')}</p></div>}

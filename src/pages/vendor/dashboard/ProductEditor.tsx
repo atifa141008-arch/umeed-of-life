@@ -1,14 +1,16 @@
 import { DragEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../../../lib/supabase'
+import { ListingFields, useListingFields } from './ListingFields'
+import { useListingMedia, OptionPhotos, PhotoMap, VideoField } from './ListingMedia'
+import { typeLabel, useSeller, ListingType } from '../../../lib/seller'
 import { useAuth } from '../../../context/AuthContext'
 import { Row, pkr, slugify } from '../../../lib/format'
 import { StatusBadge } from '../../../components/ui'
 import Icon from '../../../components/Icon'
-import VariantsEditor, { OptionGroup, Variant, fromRows } from './VariantsEditor'
+import VariantsEditor, { OptionGroup, Variant, fromRows, MAX_VARIANTS } from './VariantsEditor'
 import { Field, Notice, PageLoading, Panel, num } from './parts'
 
 const MAX_IMAGES = 5
-const MAX_BYTES = 3 * 1024 * 1024
 const TYPES = ['image/jpeg', 'image/png', 'image/webp']
 
 type Props = { product: Row | null; vendorId: string; categories: Row[]; onClose: (changed: boolean) => void }
@@ -25,43 +27,68 @@ export default function ProductEditor(props: Props) {
     })
   }, [props.product])
   if (rows === null) return <PageLoading />
-  return <Form {...props} initialVariants={rows} tableMissing={missing} />
+  if(missing)return <Notice tone="red">We couldn’t load the saved variants. Reopen this product before editing. <button className="underline" onClick={()=>props.onClose(false)}>Back to products</button></Notice>
+  return <Form {...props} initialVariants={rows} />
 }
 
-function Form({ product, vendorId, categories, onClose, initialVariants, tableMissing }: Props & { initialVariants: Row[]; tableMissing: boolean }) {
+function Form({ product, vendorId, categories, onClose, initialVariants }: Props & { initialVariants: Row[] }) {
   const { session } = useAuth()
   const init = useMemo(() => fromRows(initialVariants), [initialVariants])
   const p = product ?? ({} as Row)
+  const {types}=useSeller()
+  const [kind,setKind]=useState<ListingType>(p.listing_type??types[0])
+  const bulk=kind==='bulk'
+  const fields=useListingFields(p)
+  const media=useListingMedia()
+  const [video,setVideo]=useState<string|null>(p.video_url??null)
+  const [photos,setPhotos]=useState<PhotoMap>(p.option_images??{})
   const live = ['approved', 'disabled'].includes(p.status)
 
   const [name, setName] = useState<string>(p.name ?? '')
   const [categoryId, setCategoryId] = useState<string>(p.category_id ?? '')
   const [description, setDescription] = useState<string>(p.description ?? '')
-  const [hasVariants, setHasVariants] = useState(initialVariants.length > 0)
+  const [withVariants, setHasVariants] = useState(initialVariants.length > 0)
+  const hasVariants = !bulk && withVariants
   const [price, setPrice] = useState(p.price != null ? String(p.price) : '')
   const [salePrice, setSalePrice] = useState(p.sale_price != null ? String(p.sale_price) : '')
   const [stock, setStock] = useState(p.stock != null ? String(p.stock) : '0')
   const [sku, setSku] = useState<string>(p.sku ?? '')
   const [imgs, setImgs] = useState<string[]>(p.image_urls ?? [])
-  const [files, setFiles] = useState<File[]>([])
   const [groups, setGroups] = useState<OptionGroup[]>(init.groups)
-  const [variants, setVariants] = useState<Variant[]>(init.variants)
+  // Store only explicit overrides in the form, so changing an option photo
+  // updates variants that inherited that photo on a previous save.
+  const [variants, setVariants] = useState<Variant[]>(()=>init.variants.map(v=>{
+    const inherited=Object.entries(v.options).some(([k,value])=>{
+      const group=photos[k]
+      return typeof group==='object' && group?.[value]===v.image_url
+    })
+    return inherited ? {...v,image_url:null} : v
+  }))
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [drag, setDrag] = useState(false)
   const savedId = useRef<string | null>(product?.id ?? null)
   const originalIds = useRef<string[]>(initialVariants.map((r) => r.id))
 
-  const previews = useMemo(() => files.map((f) => URL.createObjectURL(f)), [files])
-  useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews])
-
-  const addFiles = (list: FileList | File[]) => {
-    const incoming = Array.from(list)
-    const bad = incoming.find((f) => !TYPES.includes(f.type) || f.size > MAX_BYTES)
-    if (bad) setError(`"${bad.name}" was skipped — images must be JPG, PNG or WebP and 3 MB or smaller.`)
-    else setError('')
-    const ok = incoming.filter((f) => TYPES.includes(f.type) && f.size <= MAX_BYTES)
-    setFiles((cur) => [...cur, ...ok].slice(0, Math.max(MAX_IMAGES - imgs.length, 0)))
+  const choose=(file:File|null,apply:(url:string|null)=>void,isVideo=false)=>{
+    try {apply(file?media.pick(file,isVideo):null);setError('')} catch(e){setError((e as Error).message)}
+  }
+  const setPhoto=(name:string,value:string,file:File|null)=>choose(file,url=>{
+    const group=photos[name]
+    const next:Record<string,string>=Object.assign(Object.create(null),typeof group==='object'?group:{})
+    if(url)next[value]=url
+    else delete next[value]
+    setPhotos({...photos,[name]:next})
+  })
+  const addFiles=(list:FileList|File[])=>{
+    const remaining=MAX_IMAGES-imgs.length
+    const incoming=Array.from(list)
+    const next=[...imgs]
+    let warning=incoming.length>remaining?'You can upload up to '+MAX_IMAGES+' images.':''
+    for(const file of incoming.slice(0,remaining)){
+      try {next.push(media.pick(file))} catch(e){warning=(e as Error).message}
+    }
+    setImgs(next);setError(warning)
   }
   const onDrop = (e: DragEvent) => { e.preventDefault(); setDrag(false); addFiles(e.dataTransfer.files) }
 
@@ -71,8 +98,9 @@ function Form({ product, vendorId, categories, onClose, initialVariants, tableMi
   const checklist: [string, boolean][] = [
     ['Product name', !!name.trim()],
     ['Description', !!description.trim()],
-    ['At least one image', imgs.length + files.length > 0],
-    [hasVariants ? 'Variants with prices' : 'Price', hasVariants ? variantsOk : Number.isFinite(pNum) && pNum >= 0],
+    ['At least one image', imgs.length > 0],
+    [bulk?'Dumper details':hasVariants?'Variants with prices':'Price',bulk?!fields.validate(true):hasVariants?variantsOk:Number.isFinite(pNum)&&pNum>=0],
+    ...(!bulk?[['Parcel & delivery',!fields.validate(false)] as [string,boolean]]:[]),
     ['Category', !!categoryId],
   ]
   const done = checklist.filter(([, ok]) => ok).length
@@ -80,12 +108,19 @@ function Form({ product, vendorId, categories, onClose, initialVariants, tableMi
   const validate = (): string => {
     if (!name.trim()) return 'Enter a product name'
     if (!description.trim()) return 'Enter a description'
+    if(!types.includes(kind))return 'This listing type isn’t enabled.'
+    const detailError=fields.validate(bulk)
+    if(detailError || bulk)return detailError
     if (!hasVariants) {
-      if (!Number.isFinite(pNum) || pNum < 0) return 'Enter a valid price'
-      if (salePrice !== '' && (!Number.isFinite(sNum) || sNum >= pNum)) return 'Sale price must be lower than the regular price'
+      if (!Number.isFinite(pNum) || pNum < 0 || pNum > 999999999.99) return 'Enter a valid price'
+      if (salePrice !== '' && (!Number.isFinite(sNum) || sNum < 0 || sNum >= pNum)) return 'Sale price must be lower than the regular price'
       if (!Number.isInteger(num(stock)) || num(stock) < 0) return 'Stock must be a whole number, 0 or more'
       return ''
     }
+    const keys=groups.map(g=>g.name.trim().toLowerCase())
+    if(groups.some(g=>!g.name.trim()||!g.values.length))return 'Complete or remove empty options.'
+    if(new Set(keys).size!==keys.length)return 'Give each option a different name.'
+    if(groups.reduce((n,g)=>n*g.values.length,groups.length?1:0)+variants.filter(v=>v.custom).length>MAX_VARIANTS)return 'Use no more than 100 variant combinations.'
     if (!variants.length) return 'Add at least one variant, or switch to a simple product'
     const seen = new Set<string>()
     for (const v of variants) {
@@ -95,26 +130,44 @@ function Form({ product, vendorId, categories, onClose, initialVariants, tableMi
       seen.add(v.name.trim().toLowerCase())
       const vp = num(v.price), vs = num(v.sale_price)
       if (!Number.isFinite(vp) || vp < 0) return `${label}: enter a valid price`
-      if (v.sale_price !== '' && (!Number.isFinite(vs) || vs >= vp)) return `${label}: sale price must be lower than its price`
+      if (v.sale_price !== '' && (!Number.isFinite(vs) || vs < 0 || vs >= vp)) return `${label}: sale price must be lower than its price`
       if (!Number.isInteger(num(v.stock)) || num(v.stock) < 0) return `${label}: stock must be a whole number, 0 or more`
     }
     return ''
   }
 
   const save = async (status: string) => {
+    if (busy) return
+    if (!session) return setError('Please sign in to save this product.')
+    if(status==='pending_review' && !imgs.length)return setError('Add at least one image before submitting for review')
     const problem = validate()
     if (problem) return setError(problem)
     setBusy(true); setError('')
     try {
-      const urls = [...imgs]
-      for (const file of files) {
-        const path = `${session!.user.id}/${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`
-        const up = await supabase.storage.from('product-images').upload(path, file)
-        if (up.error) throw new Error(up.error.message)
-        urls.push(supabase.storage.from('product-images').getPublicUrl(path).data.publicUrl)
+      const uid=session.user.id
+      const urls:string[]=[]
+      for(const u of imgs){const saved=await media.save(u,uid); if(saved)urls.push(saved)}
+      const video_url=await media.save(video,uid)
+      const option_images:PhotoMap=Object.create(null)
+      if(hasVariants){
+        for(const g of groups){
+          const key=g.name.trim(), group=photos[key]
+          const map:Record<string,string>=Object.create(null)
+          if(group && typeof group==='object')for(const value of g.values){
+            const url=await media.save(Object.prototype.hasOwnProperty.call(group,value)?group[value]:null,uid)
+            if(url)map[value]=url
+          }
+          if(Object.keys(map).length)option_images[key]=map
+        }
+        for(const [key,value] of Object.entries(photos)){
+          if(typeof value==='string'&&!option_images[key])option_images[key]=value
+        }
       }
-      if (status === 'pending_review' && !urls.length) throw new Error('Add at least one image before submitting for review')
-      setImgs(urls); setFiles([])
+      const images=new Map<string,string|null>()
+      if(hasVariants)for(const v of variants){
+        const inherited=Object.entries(v.options).map(([k,v])=>{const g=option_images[k];return typeof g==='object'?g?.[v]:null}).find(Boolean)
+        images.set(v.id,await media.save(v.image_url,uid)??inherited??null)
+      }
 
       // headline values shown on the shop: the variant with the lowest selling price, and total stock
       let head = { price: pNum, sale_price: salePrice !== '' ? sNum : null as number | null, stock: num(stock) }
@@ -122,10 +175,10 @@ function Form({ product, vendorId, categories, onClose, initialVariants, tableMi
         const best = [...variants].sort((a, b) => eff(a) - eff(b))[0]
         head = { price: num(best.price), sale_price: best.sale_price !== '' ? num(best.sale_price) : null, stock: variants.reduce((t, v) => t + num(v.stock), 0) }
       }
-      const row = { name: name.trim(), description: description.trim(), category_id: categoryId || null, sku: !hasVariants ? sku.trim() || null : null, ...head, image_urls: urls, status }
+      const row = { name: name.trim(), description: description.trim(), category_id: categoryId || null, sku: !hasVariants ? sku.trim() || null : null, ...head, ...fields.values(bulk), image_urls: urls, video_url, option_images, status }
 
       if (savedId.current) {
-        const res = await supabase.from('products').update(row).eq('id', savedId.current)
+        const res = await supabase.from('products').update(row).eq('id', savedId.current).eq('vendor_id',vendorId).select('id').single()
         if (res.error) throw new Error(res.error.message)
       } else {
         const res = await supabase.from('products').insert({ ...row, vendor_id: vendorId, slug: slugify(name) }).select('id').single()
@@ -135,16 +188,16 @@ function Form({ product, vendorId, categories, onClose, initialVariants, tableMi
 
       const keep = hasVariants ? variants.map((v) => v.id) : []
       const removed = originalIds.current.filter((id) => !keep.includes(id))
-      if (removed.length) {
-        const del = await supabase.from('product_variants').delete().in('id', removed)
-        if (del.error) throw new Error(varErr(del.error.message))
-      }
       if (hasVariants) {
         const up = await supabase.from('product_variants').upsert(variants.map((v, i) => ({
-          id: v.id, product_id: savedId.current, name: v.name.trim(), options: v.options, sku: v.sku.trim() || null,
+          id: v.id, product_id: savedId.current, image_url:images.get(v.id), name: v.name.trim(), options: v.options, sku: v.sku.trim() || null,
           price: num(v.price), sale_price: v.sale_price !== '' ? num(v.sale_price) : null, stock: num(v.stock), position: i,
         })), { onConflict: 'id' })
         if (up.error) throw new Error(varErr(up.error.message))
+      }
+      if (removed.length) {
+        const del = await supabase.from('product_variants').delete().eq('product_id',savedId.current).in('id', removed)
+        if (del.error) throw new Error(varErr(del.error.message))
       }
       originalIds.current = keep
       onClose(true)
@@ -163,7 +216,7 @@ function Form({ product, vendorId, categories, onClose, initialVariants, tableMi
       )}
     </>
   )
-  const cover = imgs[0] ?? previews[0]
+  const cover = imgs[0]
 
   return (
     <div className="pb-24 lg:pb-0">
@@ -175,12 +228,15 @@ function Form({ product, vendorId, categories, onClose, initialVariants, tableMi
 
       <div className="space-y-4 pb-4">
         {p.status === 'rejected' && <Notice tone="red"><b>Rejected:</b> {p.rejection_note}</Notice>}
-        {live && <Notice tone="amber">Changing the name, description, images, category, price or variants sends this product back for review. Stock-only changes stay live.</Notice>}
-        {tableMissing && <Notice tone="amber">Variants are not set up in your database yet. Run <code className="rounded bg-white/60 px-1">supabase/variants.sql</code> in the Supabase SQL editor, then reload.</Notice>}
+        {live && <Notice tone="amber">Changes to product details, photos, video, prices or variants may require review. Stock-only changes stay live.</Notice>}
       </div>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="space-y-6">
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_292px]">
+        <fieldset disabled={busy} className="min-w-0 space-y-6">
+          <Panel title="Listing type">
+            <div className="flex flex-wrap gap-2">{types.map(t=><button type="button" key={t} disabled={!!savedId.current} aria-pressed={kind===t} className={kind===t?'btn-red btn-sm':'btn-red-outline btn-sm'} onClick={()=>{setKind(t);setError('')}}>{typeLabel(t)}</button>)}</div>
+            <p className="mt-3 text-xs text-gray-500">{bulk?'List bricks by dumper and quote freight for each delivery.':'List products by unit, with a single price or multiple variants.'} Listing type is fixed after saving.</p>
+          </Panel>
           <Panel title="Basic information">
             <div className="space-y-4">
               <Field label="Product name"><input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} placeholder="e.g. Hand-embroidered cotton kurta" className="input" /></Field>
@@ -189,22 +245,16 @@ function Form({ product, vendorId, categories, onClose, initialVariants, tableMi
             </div>
           </Panel>
 
-          <Panel title="Images" action={<span className="text-xs text-gray-400">{imgs.length + files.length}/{MAX_IMAGES}</span>}>
+          <Panel title="Images" action={<span className="text-xs text-gray-400">{imgs.length}/{MAX_IMAGES}</span>}>
             <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
               {imgs.map((u, i) => (
                 <div key={u} className="group relative aspect-square overflow-hidden rounded-xl ring-1 ring-gray-200">
                   <img src={u} alt="" className="h-full w-full object-cover" />
                   {i === 0 && <span className="absolute left-1.5 top-1.5 rounded-full bg-ink/80 px-2 py-0.5 text-[10px] font-bold text-white">Cover</span>}
+                  {i>0&&<button type="button" className="absolute inset-x-0 bottom-0 bg-black/65 py-1.5 text-[10px] font-semibold text-white" onClick={()=>setImgs([u,...imgs.filter(x=>x!==u)])}>Set cover</button>}
                   <button type="button" aria-label="Remove image" onClick={() => setImgs(imgs.filter((x) => x !== u))} className="absolute right-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full bg-white/95 text-gray-600 shadow hover:bg-mred-600 hover:text-white"><Icon name="close" className="h-3.5 w-3.5" /></button>
                 </div>))}
-              {previews.map((u, i) => (
-                <div key={u} className="relative aspect-square overflow-hidden rounded-xl ring-1 ring-gray-200">
-                  <img src={u} alt="" className="h-full w-full object-cover" />
-                  {!imgs.length && i === 0 && <span className="absolute left-1.5 top-1.5 rounded-full bg-ink/80 px-2 py-0.5 text-[10px] font-bold text-white">Cover</span>}
-                  <span className="absolute bottom-1.5 left-1.5 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">New</span>
-                  <button type="button" aria-label="Remove image" onClick={() => setFiles(files.filter((_, j) => j !== i))} className="absolute right-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full bg-white/95 text-gray-600 shadow hover:bg-mred-600 hover:text-white"><Icon name="close" className="h-3.5 w-3.5" /></button>
-                </div>))}
-              {imgs.length + files.length < MAX_IMAGES && (
+              {imgs.length < MAX_IMAGES && (
                 <label onDragOver={(e) => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)} onDrop={onDrop}
                   className={`flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed text-center transition-colors ${drag ? 'border-mred-600 bg-peach-50' : 'border-gray-300 hover:border-mred-500 hover:bg-peach-50'}`}>
                   <Icon name="image" className="h-6 w-6 text-gray-400" /><span className="px-1 text-[11px] font-semibold text-gray-500">Add image</span>
@@ -214,7 +264,8 @@ function Form({ product, vendorId, categories, onClose, initialVariants, tableMi
             <p className="mt-3 text-xs text-gray-400">JPG, PNG or WebP, up to 3 MB each. The first image is the cover shown in search and listings.</p>
           </Panel>
 
-          <Panel title="Pricing &amp; inventory">
+          <VideoField url={video} select={file=>choose(file,setVideo,true)}/>
+          {!bulk&&<Panel title="Pricing &amp; inventory">
             <div role="radiogroup" aria-label="Product type" className="mb-5 grid grid-cols-2 gap-1 rounded-xl bg-gray-100 p-1">
               {[[false, 'Simple product', 'One price'], [true, 'With variants', 'Size, color… each priced']].map(([v, t, s]) => (
                 <button key={String(v)} type="button" role="radio" aria-checked={hasVariants === v} onClick={() => setHasVariants(v as boolean)}
@@ -230,16 +281,18 @@ function Form({ product, vendorId, categories, onClose, initialVariants, tableMi
                 <Field label="SKU" hint="Optional internal code"><input value={sku} onChange={(e) => setSku(e.target.value)} className="input" /></Field>
               </div>
             ) : (
-              <VariantsEditor groups={groups} setGroups={setGroups} variants={variants} setVariants={setVariants} />
+              <VariantsEditor onPhoto={(v,file)=>choose(file,url=>setVariants(prev=>prev.map(item=>item.id===v.id?{...item,image_url:url}:item)))} groups={groups} setGroups={setGroups} variants={variants} setVariants={setVariants} />
             )}
-          </Panel>
-        </div>
+          </Panel>}
+          {hasVariants&&<OptionPhotos groups={groups} photos={photos} select={setPhoto}/>}
+          <ListingFields isBulk={bulk} fields={fields}/>
+        </fieldset>
 
-        <aside className="space-y-4 lg:sticky lg:top-24">
+        <aside className="min-w-0 space-y-4 xl:sticky xl:top-20">
           <Panel title="Publish">
             <div className="flex items-center gap-3">
               <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-peach-50 ring-1 ring-gray-200">{cover && <img src={cover} alt="" className="h-full w-full object-cover" />}</div>
-              <div className="min-w-0"><p className="truncate text-sm font-bold text-ink">{name || 'Untitled product'}</p><p className="text-xs text-gray-500">{hasVariants ? `${variants.length} variant${variants.length === 1 ? '' : 's'}` : 'Simple product'}</p></div>
+              <div className="min-w-0"><p className="truncate text-sm font-bold text-ink">{name || 'Untitled product'}</p><p className="text-xs text-gray-500">{bulk ? 'Bulk / Dumper' : hasVariants ? `${variants.length} variant${variants.length === 1 ? '' : 's'}` : 'Simple product'}</p></div>
             </div>
             <div className="mt-4">
               <div className="flex items-center justify-between text-xs"><span className="font-semibold text-gray-600">Listing quality</span><span className="text-gray-400">{done}/{checklist.length}</span></div>
@@ -258,11 +311,11 @@ function Form({ product, vendorId, categories, onClose, initialVariants, tableMi
 
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white/95 p-3 backdrop-blur lg:hidden">
         {error && <p role="alert" className="mb-2 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p>}
-        <div className="mx-auto flex max-w-xl gap-2">{actions}</div>
+        <div className="mx-auto flex max-w-xl gap-2 max-[370px]:[&>button]:px-2 max-[370px]:[&>button]:text-xs">{actions}</div>
       </div>
     </div>
   )
 }
 
 const eff = (v: Variant) => { const p = num(v.price), s = num(v.sale_price); return Number.isFinite(s) && s < p ? s : p }
-const varErr = (m: string) => (/product_variants/.test(m) && /(exist|schema|cache)/i.test(m) ? 'Variants are not set up in the database yet — run supabase/variants.sql in Supabase first.' : m)
+const varErr = (m: string) => (/product_variants/.test(m) && /(exist|schema|cache)/i.test(m) ? 'Could not save these variants. Check their names and SKUs or contact marketplace support.' : m)

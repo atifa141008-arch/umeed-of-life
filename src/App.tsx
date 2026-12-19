@@ -56,6 +56,7 @@ import VendorLogin from './pages/vendor/VendorLogin'
 import VendorLayout from './pages/vendor/dashboard/VendorLayout'
 import VOverview from './pages/vendor/dashboard/VOverview'
 import VProducts from './pages/vendor/dashboard/VProducts'
+import VBulk from './pages/vendor/dashboard/VBulk'
 import VOrders from './pages/vendor/dashboard/VOrders'
 import VFinance from './pages/vendor/dashboard/VFinance'
 import VStore from './pages/vendor/dashboard/VStore'
@@ -114,6 +115,7 @@ export default function App() {
                 <Route index element={<VOverview />} />
                 <Route path="products" element={<VProducts />} />
                 <Route path="orders" element={<VOrders />} />
+                <Route path="bulk" element={<VBulk />} />
                 <Route path="finance" element={<VFinance />} />
                 <Route path="store" element={<VStore />} />
               </Route>
