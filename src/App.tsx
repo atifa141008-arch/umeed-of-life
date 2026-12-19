@@ -37,6 +37,8 @@ import MAbout from './pages/marketplace/About'
 import Policy from './pages/marketplace/Policy'
 import Cart from './pages/marketplace/Cart'
 import Checkout from './pages/marketplace/Checkout'
+import {lazy, Suspense} from 'react'
+import {Spinner} from './components/ui'
 import Account from './pages/marketplace/Account'
 import MarketLogin from './pages/marketplace/MarketLogin'
 
@@ -57,6 +59,10 @@ import VProducts from './pages/vendor/dashboard/VProducts'
 import VOrders from './pages/vendor/dashboard/VOrders'
 import VFinance from './pages/vendor/dashboard/VFinance'
 import VStore from './pages/vendor/dashboard/VStore'
+
+const Payments = lazy(()=>import('./payments/Payments'))
+const Orders = lazy(()=>import('./payments/Orders'))
+const OrderDetails = lazy(()=>import('./payments/OrderDetails'))
 
 const M_LOGIN = '/marketplace/login'
 const V_LOGIN = '/marketplace/vendor/login'
@@ -91,6 +97,7 @@ export default function App() {
 
             {/* ===== Central management dashboard (full screen, no public header/footer) ===== */}
             <Route path="/management" element={<RequireRole roles={CENTRAL_ROLES} loginPath="/management/login"><ManagementLayout /></RequireRole>}>
+              <Route path="payments" element={<RequireRole roles={['ceo','finance_manager']} loginPath="/management/login"><Payments/></RequireRole>} />
               {MODULES.map((m) => {
                 const Page = PAGES[m.key]
                 return <Route key={m.key} index={m.path === ''} path={m.path || undefined} element={<ModuleGuard module={m.key}><Page /></ModuleGuard>} />
@@ -127,6 +134,8 @@ export default function App() {
               <Route path="privacy" element={<Policy kind="privacy" />} />
               <Route path="login" element={<MarketLogin />} />
               <Route path="checkout" element={<RequireRole roles={['customer']} loginPath={M_LOGIN}><Checkout /></RequireRole>} />
+              <Route path="orders" element={<RequireRole roles={['customer']} loginPath={M_LOGIN}><Suspense fallback={<Spinner />}><Orders /></Suspense></RequireRole>} />
+              <Route path="orders/:id" element={<RequireRole roles={['customer']} loginPath={M_LOGIN}><Suspense fallback={<Spinner />}><OrderDetails /></Suspense></RequireRole>} />
               <Route path="account" element={<RequireRole roles={['customer']} loginPath={M_LOGIN}><Account /></RequireRole>} />
               <Route path="admin" element={<RequireRole roles={MARKET_STAFF_ROLES} loginPath={M_LOGIN}><AdminLayout /></RequireRole>}>
                 <Route index element={<ModuleGuard module="mp_applications"><Applications /></ModuleGuard>} />

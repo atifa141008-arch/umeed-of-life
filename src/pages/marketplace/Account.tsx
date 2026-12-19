@@ -6,11 +6,11 @@ import { Row, dt, pkr } from '../../lib/format'
 import { StatusBadge, useRows } from '../../components/ui'
 import Icon from '../../components/Icon'
 
-const STEPS = ['new', 'accepted', 'processing', 'shipped', 'delivered']
-const LABEL: Record<string, string> = { new: 'Placed', accepted: 'Accepted', processing: 'Packing', shipped: 'Shipped', delivered: 'Delivered' }
+const STEPS = ['new', 'confirmed', 'packed', 'shipped', 'delivered']
+const LABEL: Record<string, string> = { new: 'Placed', confirmed: 'Confirmed', packed: 'Packed', shipped: 'Shipped', delivered: 'Delivered' }
 
 function Track({ status }: { status: string }) {
-  if (status === 'cancelled') return <p className="mt-3 text-xs font-semibold text-red-700">This shipment was cancelled.</p>
+  if (['cancelled','declined','returned'].includes(status)) return <p className="mt-3 text-xs font-semibold text-red-700">This shipment was {status}.</p>
   const at = Math.max(STEPS.indexOf(status), 0)
   return (
     <ol className="mt-4 flex items-start" aria-label="Shipment progress">
@@ -30,7 +30,7 @@ function Track({ status }: { status: string }) {
 export default function Account() {
   const { profile, refreshProfile, signOut } = useAuth()
   const placed = (useLocation().state as any)?.placed
-  const { data, loading } = useRows(() => supabase.from('orders').select('*, vendor_orders(*, order_items(*))').order('created_at', { ascending: false }))
+  const { data, loading } = useRows(() => supabase.from('orders').select('*, vendor_orders(*, order_items(*))').eq('buyer_id',profile!.id).order('created_at', { ascending: false }))
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -43,7 +43,7 @@ export default function Account() {
     setMsg(error ? { ok: false, text: error.message } : { ok: true, text: 'Your details were saved.' }); refreshProfile()
   }
   const name = profile?.full_name || profile?.email || 'Customer'
-  const spent = data.filter((o: Row) => o.status !== 'cancelled').reduce((s: number, o: Row) => s + Number(o.total), 0)
+  const spent = data.filter((o: Row) => o.status !== 'cancelled' && (o.payment_method !== 'manual_transfer' || o.payment_status === 'paid')).reduce((s: number, o: Row) => s + Number(o.total), 0)
 
   return (
     <div className="bg-gray-50/70">
@@ -63,7 +63,7 @@ export default function Account() {
 
         <div className="grid items-start gap-6 lg:grid-cols-3">
           <section className="lg:col-span-2">
-            <h2 className="mb-3 font-sans text-lg font-bold text-ink">My orders</h2>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="font-sans text-lg font-bold text-ink">My orders</h2><Link to="/marketplace/orders" className="text-sm font-semibold text-mred-600">Payments & receipts →</Link></div>
             <div className="space-y-4">
               {loading ? <div className="skeleton h-40" /> : !data.length ? (
                 <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-14 text-center">
@@ -75,8 +75,9 @@ export default function Account() {
                 <article key={o.id} className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
                   <header className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 bg-gray-50/60 px-5 py-3.5">
                     <div><p className="font-sans text-[15px] font-bold text-ink">{o.order_number}</p><p className="text-xs text-gray-500">{dt(o.created_at)}</p></div>
-                    <div className="text-right"><p className="font-sans text-base font-bold text-ink">{pkr(o.total)}</p><p className="text-xs text-gray-500">{o.payment_method.toUpperCase()} • {o.payment_status}</p></div>
+                    <div className="text-right"><p className="font-sans text-base font-bold text-ink">{pkr(o.total)}</p><p className="text-xs text-gray-500">{o.payment_method==='manual_transfer'?'Transfer':o.payment_method.toUpperCase()} • {o.payment_status}</p></div>
                   </header>
+                  {o.payment_method==='manual_transfer' && <Link to={'/marketplace/orders/'+o.id} className="mx-4 mt-4 inline-flex text-sm font-semibold text-mred-700">{o.payment_status==='paid'?'View payment receipt':'Check payment or submit proof'} →</Link>}
                   <div className="space-y-3 p-4">
                     {o.vendor_orders?.map((vo: Row) => (
                       <div key={vo.id} className="rounded-xl bg-peach-50 p-4 text-sm">

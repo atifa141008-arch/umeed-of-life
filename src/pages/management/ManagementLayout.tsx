@@ -128,7 +128,11 @@ export default function ManagementLayout() {
   useOutside(bellRef, () => setBell(false)); useOutside(menuRef, () => setMenu(false))
 
   const mods = MODULES.filter((m) => can(m.key))
-  const current = [...MODULES].reverse().find((m) => (m.path === '' ? pathname === '/management' : pathname.startsWith(href(m)))) ?? MODULES[0]
+  if (role === 'ceo' || (role === 'finance_manager' && can('finance'))) {
+    const i = mods.findIndex(m => m.key === 'finance')
+    mods.splice(i < 0 ? mods.length : i+1, 0, {key:'payment_review', path:'payments', group:'Finance', label:'Marketplace payments', icon:'wallet', desc:'Check transfer receipts and payment accounts.'})
+  }
+  const current = [...mods].reverse().find((m) => (m.path === '' ? pathname === '/management' : pathname.startsWith(href(m)))) ?? MODULES[0]
   const name = profile?.full_name || session?.user.email || 'Team'
   const hr = new Date().getHours()
   void hr

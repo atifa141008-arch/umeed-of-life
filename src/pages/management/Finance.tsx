@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { FormEvent, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
@@ -5,7 +6,7 @@ import { Row, dt, pkr } from '../../lib/format'
 import { Empty, ErrorNote, Spinner, StatCard, useRows } from '../../components/ui'
 
 export default function Finance() {
-  const { session } = useAuth()
+  const { session, role } = useAuth()
   const [sum, setSum] = useState<Row | null>(null)
   const bal = useRows(() => supabase.rpc('vendor_balances'))
   const ledger = useRows(() => supabase.from('vendor_ledger_entries').select('*, vendors(store_name)').order('created_at', { ascending: false }).limit(50))
@@ -40,6 +41,7 @@ export default function Finance() {
   if (bal.loading) return <Spinner />
   return (
     <div className="space-y-10">
+      {(role==='ceo'||role==='finance_manager')&&<Link to="/management/payments" className="btn-red">Marketplace payments →</Link>}
       {sum && (
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <StatCard label="Delivered sales" value={pkr(sum.gross_sales)} />

@@ -5,8 +5,8 @@ import { StatusBadge, useRows } from '../../../components/ui'
 import Icon from '../../../components/Icon'
 import { EmptyState, Notice, PageHeader, PageLoading } from './parts'
 
-const STEPS = ['new', 'accepted', 'processing', 'shipped', 'delivered']
-const FILTERS = [['all', 'All'], ['new', 'New'], ['accepted', 'Accepted'], ['processing', 'Processing'], ['shipped', 'Shipped'], ['delivered', 'Delivered'], ['cancelled', 'Cancelled']]
+const STEPS = ['new', 'confirmed', 'packed', 'shipped', 'delivered']
+const FILTERS = [['all', 'All'], ['new', 'New'], ['confirmed', 'Confirmed'], ['packed', 'Packed'], ['accepted', 'Accepted'], ['processing', 'Processing'], ['shipped', 'Shipped'], ['delivered', 'Delivered'], ['cancelled', 'Cancelled']]
 
 function Stepper({ status }: { status: string }) {
   if (status === 'cancelled') return null
@@ -91,6 +91,8 @@ export default function VOrders() {
                       </div>
                     </div>
 
+                    {o.status === 'confirmed' && <button onClick={() => update(o.id, {status:'packed'})} className="btn-red btn-sm mt-4 !py-2">Mark as packed</button>}
+                    {o.status === 'packed' && <p className="mt-4 text-sm text-gray-600">Packed · Awaiting dispatch by Umeed.</p>}
                     {(['new', 'accepted', 'processing'].includes(o.status) || o.status === 'shipped') && (
                       <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-4">
                         {o.status === 'new' && <button onClick={() => update(o.id, { status: 'accepted' })} className="btn-red btn-sm !py-2">Accept order</button>}

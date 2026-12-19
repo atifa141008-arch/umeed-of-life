@@ -50,7 +50,7 @@ export default function MarketplaceLayout() {
   useEffect(() => { setOpen(false); window.scrollTo(0, 0) }, [pathname])
 
   const isStaff = !!role && MARKET_STAFF_ROLES.includes(role)
-  const closed = setting('marketplace_enabled') === 'false' && !(isStaff || isManagement) && !pathname.startsWith('/marketplace/login')
+  const closed = setting('marketplace_enabled') === 'false' && !(isStaff || isManagement) && !pathname.startsWith('/marketplace/login') && !pathname.startsWith('/marketplace/orders') && pathname!=='/marketplace/account'
   const firstName = profile?.full_name?.split(' ')[0] || 'Account'
   const navCls = ({ isActive }: { isActive: boolean }) => `rounded-full px-4 py-2 text-sm font-semibold transition-colors ${isActive ? 'bg-mred-600 text-white' : 'text-gray-700 hover:bg-peach-100'}`
 
