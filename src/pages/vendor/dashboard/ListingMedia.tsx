@@ -1,44 +1,50 @@
 import { useEffect, useRef } from 'react'
-import { supabase } from '../../../lib/supabase'
+import { imageTypes as types, videoTypes, LocalMedia, snapshot, uploadListingFile } from './listingUpload'
 import Icon from '../../../components/Icon'
 import type { OptionGroup } from './VariantsEditor'
 import { Panel } from './parts'
 
-const types = ['image/jpeg', 'image/png', 'image/webp']
-const videoTypes = ['video/mp4', 'video/webm']
 export type PhotoMap = Record<string, Record<string, string> | string>
 
-export function useListingMedia() {
-  const local = useRef(new Map<string, { file: File; remote?: string }>())
+export function useListingMedia(progress: (text: string) => void) {
+  const local = useRef(new Map<string, LocalMedia>())
+  const mounted = useRef(true)
   useEffect(() => {
+    mounted.current = true
     const queue = local.current
     return () => {
+      mounted.current = false
       queue.forEach((_, url) => URL.revokeObjectURL(url))
       queue.clear()
     }
   }, [])
-  function pick(file: File, isVideo = false) {
-    if (!file.size || !(isVideo ? videoTypes : types).includes(file.type) || file.size > (isVideo ? 25 : 3) * 1024 * 1024) {
-      throw new Error(isVideo ? 'Choose an MP4 or WebM video up to 25 MB.' : 'Choose a JPG, PNG or WebP image up to 3 MB.')
-    }
-    const url = URL.createObjectURL(file)
-    local.current.set(url, { file })
+
+  function retain(urls: (string | null | undefined)[]) {
+    const active = new Set(urls)
+    local.current.forEach((_, url) => {
+      if (!active.has(url)) {
+        URL.revokeObjectURL(url)
+        local.current.delete(url)
+      }
+    })
+  }
+
+  async function pick(file: File, isVideo = false) {
+    const media = await snapshot(file, isVideo)
+    if (!mounted.current) throw new Error('Editor closed.')
+    const url = URL.createObjectURL(media.blob)
+    local.current.set(url, media)
     return url
   }
-  async function save(url: string | undefined | null, uid: string) {
+
+  async function save(url: string | undefined | null, uid: string, label: string) {
     if (!url) return null
     const entry = local.current.get(url)
-    if (!entry) return url
-    if (entry.remote) return entry.remote
-    const file = entry.file
-    const bucket = supabase.storage.from(videoTypes.includes(file.type) ? 'product-videos' : 'product-images')
-    const path = uid + '/' + crypto.randomUUID() + '.' + file.type.split('/')[1]
-    const { error } = await bucket.upload(path, file, { contentType: file.type, upsert: false })
-    if (error) throw new Error(error.message)
-    entry.remote = bucket.getPublicUrl(path).data.publicUrl
-    return entry.remote
+    if (entry) return uploadListingFile(entry, uid, label, progress)
+    if (url.startsWith('blob:')) throw new Error('Please select ' + label + ' again.')
+    return url
   }
-  return { pick, save }
+  return { pick, save, retain }
 }
 
 export function Photo({
@@ -64,8 +70,8 @@ export function Photo({
           type="file"
           onChange={(e) => {
             const file = e.target.files?.[0]
-            e.target.value = ''
             if (file) onChange(file)
+            e.target.value = ''
           }}
         />
       </label>
@@ -140,8 +146,8 @@ export function VideoField({ url, select }: { url: string | null; select: (file:
             className="sr-only"
             onChange={(e) => {
               const file = e.target.files?.[0]
-              e.target.value = ''
               if (file) select(file)
+              e.target.value = ''
             }}
           />
         </label>

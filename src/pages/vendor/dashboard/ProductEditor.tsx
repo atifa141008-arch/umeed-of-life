@@ -39,7 +39,8 @@ function Form({ product, vendorId, categories, onClose, initialVariants }: Props
   const [kind,setKind]=useState<ListingType>(p.listing_type??types[0])
   const bulk=kind==='bulk'
   const fields=useListingFields(p)
-  const media=useListingMedia()
+  const [progress, setProgress] = useState('')
+  const media = useListingMedia(setProgress)
   const [video,setVideo]=useState<string|null>(p.video_url??null)
   const [photos,setPhotos]=useState<PhotoMap>(p.option_images??{})
   const live = ['approved', 'disabled'].includes(p.status)
@@ -65,13 +66,26 @@ function Form({ product, vendorId, categories, onClose, initialVariants }: Props
     return inherited ? {...v,image_url:null} : v
   }))
   const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
+  const busy = !!progress
   const [drag, setDrag] = useState(false)
   const savedId = useRef<string | null>(product?.id ?? null)
+  const insertAttempt = useRef<string | null>(null)
   const originalIds = useRef<string[]>(initialVariants.map((r) => r.id))
 
-  const choose=(file:File|null,apply:(url:string|null)=>void,isVideo=false)=>{
-    try {apply(file?media.pick(file,isVideo):null);setError('')} catch(e){setError((e as Error).message)}
+  useEffect(() => {
+    // Release previews when a photo/video is removed or replaced on mobile.
+    media.retain([...imgs, video, ...variants.map(v=>v.image_url),
+      ...Object.values(photos).flatMap(group => typeof group==='string' ? [group] : Object.values(group))])
+  }, [imgs,video,variants,photos])
+
+  const choose = async (file:File|null,apply:(url:string|null)=>void,isVideo=false) => {
+    if (busy) return
+    setError('')
+    if (!file) return apply(null)
+    setProgress(isVideo ? 'Preparing video…' : 'Preparing photo…')
+    try {apply(await media.pick(file,isVideo))}
+    catch(e){setError((e as Error).message)}
+    finally{setProgress('')}
   }
   const setPhoto=(name:string,value:string,file:File|null)=>choose(file,url=>{
     const group=photos[name]
@@ -80,15 +94,23 @@ function Form({ product, vendorId, categories, onClose, initialVariants }: Props
     else delete next[value]
     setPhotos({...photos,[name]:next})
   })
-  const addFiles=(list:FileList|File[])=>{
-    const remaining=MAX_IMAGES-imgs.length
-    const incoming=Array.from(list)
-    const next=[...imgs]
-    let warning=incoming.length>remaining?'You can upload up to '+MAX_IMAGES+' images.':''
-    for(const file of incoming.slice(0,remaining)){
-      try {next.push(media.pick(file))} catch(e){warning=(e as Error).message}
-    }
-    setImgs(next);setError(warning)
+  const addFiles = async (list: FileList | File[]) => {
+    if (busy) return
+    const remaining = MAX_IMAGES - imgs.length
+    const incoming = Array.from(list)
+    setProgress('Preparing photos…')
+    let warning = incoming.length > remaining ? 'You can upload up to '+MAX_IMAGES+' images.' : ''
+    try {
+      // Start every read during the selection event. Preserve the chosen order.
+      const results = await Promise.allSettled(incoming.slice(0,remaining).map(file=>media.pick(file)))
+      const next = [...imgs]
+      results.forEach((result,i) => {
+        if (result.status === 'fulfilled') next.push(result.value)
+        else warning = 'Photo '+(i+1)+' of '+incoming.length+'. '+result.reason.message
+      })
+      setImgs(next)
+      setError(warning)
+    } finally { setProgress('') }
   }
   const onDrop = (e: DragEvent) => { e.preventDefault(); setDrag(false); addFiles(e.dataTransfer.files) }
 
@@ -136,25 +158,35 @@ function Form({ product, vendorId, categories, onClose, initialVariants }: Props
     return ''
   }
 
+  const findSubmission = async (id: string) => {
+    const {data, error} = await supabase.from('products').select('id')
+      .eq('vendor_id', vendorId).eq('id', id).maybeSingle()
+    if (error) throw new Error(error.message)
+    return data?.id ?? null
+  }
+
   const save = async (status: string) => {
     if (busy) return
     if (!session) return setError('Please sign in to save this product.')
     if(status==='pending_review' && !imgs.length)return setError('Add at least one image before submitting for review')
     const problem = validate()
     if (problem) return setError(problem)
-    setBusy(true); setError('')
+    setProgress('Saving product…'); setError('')
     try {
       const uid=session.user.id
       const urls:string[]=[]
-      for(const u of imgs){const saved=await media.save(u,uid); if(saved)urls.push(saved)}
-      const video_url=await media.save(video,uid)
+      for (const [index, url] of imgs.entries()) {
+        const saved = await media.save(url, uid, 'photo '+(index+1)+' of '+imgs.length)
+        if (saved) urls.push(saved)
+      }
+      const video_url=await media.save(video,uid,'product video')
       const option_images:PhotoMap=Object.create(null)
       if(hasVariants){
         for(const g of groups){
           const key=g.name.trim(), group=photos[key]
           const map:Record<string,string>=Object.create(null)
           if(group && typeof group==='object')for(const value of g.values){
-            const url=await media.save(Object.prototype.hasOwnProperty.call(group,value)?group[value]:null,uid)
+            const url=await media.save(Object.prototype.hasOwnProperty.call(group,value)?group[value]:null,uid,key+' '+value+' photo')
             if(url)map[value]=url
           }
           if(Object.keys(map).length)option_images[key]=map
@@ -166,7 +198,7 @@ function Form({ product, vendorId, categories, onClose, initialVariants }: Props
       const images=new Map<string,string|null>()
       if(hasVariants)for(const v of variants){
         const inherited=Object.entries(v.options).map(([k,v])=>{const g=option_images[k];return typeof g==='object'?g?.[v]:null}).find(Boolean)
-        images.set(v.id,await media.save(v.image_url,uid)??inherited??null)
+        images.set(v.id,await media.save(v.image_url,uid,v.name+' variant photo')??inherited??null)
       }
 
       // headline values shown on the shop: the variant with the lowest selling price, and total stock
@@ -177,17 +209,32 @@ function Form({ product, vendorId, categories, onClose, initialVariants }: Props
       }
       const row = { name: name.trim(), description: description.trim(), category_id: categoryId || null, sku: !hasVariants ? sku.trim() || null : null, ...head, ...fields.values(bulk), image_urls: urls, video_url, option_images, status }
 
+      setProgress('Saving product…')
+      // If the previous insert lost its response, resume the same listing.
+      if (!savedId.current && insertAttempt.current) {
+        savedId.current = await findSubmission(insertAttempt.current)
+      }
       if (savedId.current) {
         const res = await supabase.from('products').update(row).eq('id', savedId.current).eq('vendor_id',vendorId).select('id').single()
         if (res.error) throw new Error(res.error.message)
       } else {
-        const res = await supabase.from('products').insert({ ...row, vendor_id: vendorId, slug: slugify(name) }).select('id').single()
-        if (res.error) throw new Error(res.error.message)
-        savedId.current = res.data.id as string
+        const id = insertAttempt.current ??= crypto.randomUUID()
+        const res = await supabase.from('products').insert({ ...row, id, vendor_id:vendorId, slug:slugify(name) }).select('id').single()
+        if (res.error) {
+          // Some browsers replay a POST before the page sees an error.
+          // Only confirm this exact listing for the signed-in vendor.
+          if (res.status === 0 || res.error.code === '23505' || res.status >= 500) {
+            savedId.current = await findSubmission(id)
+          }
+          if (!savedId.current) throw new Error(res.error.message)
+        } else {
+          savedId.current = res.data.id
+        }
       }
 
       const keep = hasVariants ? variants.map((v) => v.id) : []
       const removed = originalIds.current.filter((id) => !keep.includes(id))
+      if (hasVariants || removed.length) setProgress('Saving variants…')
       if (hasVariants) {
         const up = await supabase.from('product_variants').upsert(variants.map((v, i) => ({
           id: v.id, product_id: savedId.current, image_url:images.get(v.id), name: v.name.trim(), options: v.options, sku: v.sku.trim() || null,
@@ -202,8 +249,12 @@ function Form({ product, vendorId, categories, onClose, initialVariants }: Props
       originalIds.current = keep
       onClose(true)
       return
-    } catch (e: any) { setError(e.message) }
-    setBusy(false)
+    } catch (e) {
+      const message = e instanceof Error ? e.message : ''
+      setError(!message || /failed to fetch|load failed|networkerror|network request failed/i.test(message)
+        ? 'Could not confirm the save. Keep this form open, check your connection and try again.'
+        : message)
+    } finally { setProgress('') }
   }
 
   const actions = (
@@ -301,7 +352,8 @@ function Form({ product, vendorId, categories, onClose, initialVariants }: Props
                 <li key={l} className={`flex items-center gap-2 text-xs ${ok ? 'text-gray-700' : 'text-gray-400'}`}>
                   <span className={`grid h-4 w-4 place-items-center rounded-full ${ok ? 'bg-green-100 text-green-700' : 'bg-gray-100'}`}>{ok && <Icon name="check" className="h-3 w-3" />}</span>{l}</li>))}</ul>
             </div>
-            {error && <div className="mt-4 hidden lg:block"><Notice tone="red">{error}</Notice></div>}
+            {progress && <p role="status" className="mt-4 hidden break-words text-sm font-semibold text-mred-700 lg:block">{progress}</p>}
+            {error && <div role="alert" className="mt-4 hidden break-words lg:block"><Notice tone="red">{error}</Notice></div>}
             <div className="mt-5 hidden flex-wrap gap-2 lg:flex">{actions}</div>
             <button type="button" onClick={() => onClose(false)} className="mt-3 hidden w-full text-center text-sm font-medium text-gray-500 hover:text-mred-600 lg:block">Cancel</button>
             {!live && <p className="mt-3 text-[11px] leading-relaxed text-gray-400">Drafts are only visible to you. Submitted products go live after the marketplace team approves them.</p>}
@@ -310,7 +362,8 @@ function Form({ product, vendorId, categories, onClose, initialVariants }: Props
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white/95 p-3 backdrop-blur lg:hidden">
-        {error && <p role="alert" className="mb-2 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p>}
+        {progress && <p role="status" className="mb-2 break-words text-center text-sm font-semibold text-mred-700">{progress}</p>}
+        {error && <p role="alert" className="mb-2 break-words rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p>}
         <div className="mx-auto flex max-w-xl gap-2 max-[370px]:[&>button]:px-2 max-[370px]:[&>button]:text-xs">{actions}</div>
       </div>
     </div>
