@@ -8,7 +8,6 @@ import { ErrorNote } from './ui'
 type Props = {
   allowed: string[]            // roles allowed to sign in on this page
   onSuccess: (role: string) => void
-  onSigningIn?: (pending: boolean) => void
   title: string
   subtitle?: string
   logo?: ReactNode
@@ -18,7 +17,7 @@ type Props = {
   footer?: ReactNode
 }
 
-export default function LoginForm({ allowed, onSuccess, onSigningIn, title, subtitle, logo, signup, afterGoogle, red, footer }: Props) {
+export default function LoginForm({ allowed, onSuccess, title, subtitle, logo, signup, afterGoogle, red, footer }: Props) {
   const { signIn, signUp, signOut, role, session, loading } = useAuth()
   const [mode, setMode] = useState<'in' | 'up'>('in')
   const [error, setError] = useState('')
@@ -61,7 +60,6 @@ export default function LoginForm({ allowed, onSuccess, onSigningIn, title, subt
     }
 
     setBusy(true)
-    onSigningIn?.(true)
     try {
       const r = await signIn(email, password)
       if (r.error) return setError(r.error)
@@ -74,7 +72,6 @@ export default function LoginForm({ allowed, onSuccess, onSigningIn, title, subt
       setError('Sign-in could not finish. Check your connection and try again.')
     } finally {
       setBusy(false)
-      onSigningIn?.(false)
     }
   }
 

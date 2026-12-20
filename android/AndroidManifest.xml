@@ -19,6 +19,12 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="APP_SCHEME" android:host="google" android:path="/return" />
             </intent-filter>
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="www.umeedoflife.site" android:path="/apps/APP_KEY/google-return" />
+            </intent-filter>
         </activity>
     </application>
 </manifest>

@@ -30,7 +30,7 @@ public final class DashboardActivity extends Activity {
         super.onCreate(state);
         boolean market = getPackageName().endsWith(".marketplace");
         basePath = market ? "/apps/marketplace/" : "/apps/life/";
-        int accent = Color.parseColor(market ? "#A91F24" : "#0B4529");
+        int accent = Color.parseColor(market ? "#971F38" : "#07483F");
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(accent);
         if (Build.VERSION.SDK_INT >= 30) {
@@ -81,7 +81,7 @@ public final class DashboardActivity extends Activity {
         settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setSafeBrowsingEnabled(true);
-        settings.setUserAgentString(settings.getUserAgentString() + " UmeedDashboard/1");
+        settings.setUserAgentString(settings.getUserAgentString() + " UmeedDashboard/2");
         CookieManager.getInstance().setAcceptThirdPartyCookies(page, false);
         page.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -143,13 +143,16 @@ public final class DashboardActivity extends Activity {
     // verifier stays in the WebView. Never load a URL supplied by an intent.
     private boolean handleGoogleReturn(Intent intent) {
         Uri uri = intent.getData();
-        if (!Intent.ACTION_VIEW.equals(intent.getAction()) || uri == null ||
-            !getPackageName().equals(uri.getScheme()) || !"google".equals(uri.getEncodedAuthority()) ||
-            !"/return".equals(uri.getEncodedPath())) return false;
+        if (!Intent.ACTION_VIEW.equals(intent.getAction()) || uri == null) return false;
+        boolean verifiedLink = "https".equals(uri.getScheme()) && HOST.equals(uri.getEncodedAuthority())
+            && (basePath + "google-return").equals(uri.getEncodedPath());
+        boolean browserFallback = getPackageName().equals(uri.getScheme())
+            && "google".equals(uri.getEncodedAuthority()) && "/return".equals(uri.getEncodedPath());
+        if (!verifiedLink && !browserFallback) return false;
         String code = uri.getQueryParameter("code");
-        if (code == null || !code.matches("[a-zA-Z0-9_-]{20,256}")) return false;
+        boolean ok = code != null && code.matches("[a-zA-Z0-9_-]{20,256}") && uri.getQueryParameter("error") == null;
         offline.setVisibility(View.GONE);
-        page.loadUrl("https://" + HOST + basePath + "login?code=" + Uri.encode(code));
+        page.loadUrl("https://" + HOST + basePath + "login" + (ok ? "?code=" + Uri.encode(code) : "?cancelled=1"));
         return true;
     }
 

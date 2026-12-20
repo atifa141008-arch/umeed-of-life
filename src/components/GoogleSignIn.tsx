@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
-import { callbackPath, googleReturn, rememberGoogleLogin, validAppCode } from '../lib/googleReturn'
-import { isSupabaseConfigured, supabase } from '../lib/supabase'
-import { installed } from '../mobile/config'
+import { callbackPath, googleReturn, rememberGoogleLogin } from '../lib/googleReturn'
+import { isSupabaseConfigured } from '../lib/supabase'
 
 const GoogleG = () => (
   <svg viewBox="0 0 48 48" className="h-5 w-5" aria-hidden="true">
@@ -13,49 +12,29 @@ const GoogleG = () => (
   </svg>
 )
 
-export default function GoogleSignIn({ disabled, from }: { disabled: boolean; from?: string }) {
+export default function GoogleSignIn({ disabled, from, onStart }: { disabled: boolean; from?: string; onStart?: () => void }) {
   const { signInWithGoogle } = useAuth()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(googleReturn.failed ? 'Google sign-in was cancelled or failed. Please try again.' : '')
-  const [code, setCode] = useState('')
-  const [waiting, setWaiting] = useState(false)
-
   const start = async () => {
+    onStart?.()
     setError('')
     setBusy(true)
     try {
       rememberGoogleLogin(from)
       const message = await signInWithGoogle(callbackPath)
       if (message) setError(message)
-      else if (installed) setWaiting(true)
     } catch {
       setError('Could not start Google sign-in. Check your connection and browser storage, then try again.')
     } finally { setBusy(false) }
   }
 
-  const finish = async () => {
-    setBusy(true)
-    setError('')
-    try {
-      const { error } = await supabase.auth.exchangeCodeForSession(code.trim())
-      if (error) setError('This code is invalid or expired. Start Google sign-in again.')
-    } catch { setError('Could not complete Google sign-in. Please try again.') }
-    finally { setBusy(false) }
-  }
-
   return (
-    <div className="mt-5">
+    <div className="google-option mt-5">
       <button type="button" onClick={start} disabled={disabled || busy || !isSupabaseConfigured}
         className="flex w-full items-center justify-center gap-3 rounded-full border border-gray-300 bg-white py-3 text-sm font-semibold text-gray-800 transition hover:bg-gray-50 disabled:opacity-50">
         <GoogleG />Continue with Google
       </button>
-      {installed && <details open={waiting} onToggle={e => setWaiting(e.currentTarget.open)} className="mt-3 text-center text-sm">
-        <summary className="cursor-pointer">Have a code from the Umeed app?</summary>
-        <input aria-label="One-time code" placeholder="Paste the code from your browser" className="input mt-3"
-          autoComplete="off" value={code} onChange={e => setCode(e.target.value)} />
-        <button type="button" className="mt-2 font-semibold underline disabled:opacity-50"
-          disabled={disabled || busy || !isSupabaseConfigured || !validAppCode(code.trim())} onClick={finish}>Finish signing in</button>
-      </details>}
       {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
       <div className="my-5 flex items-center gap-3 text-xs text-gray-500"><span className="h-px flex-1 bg-gray-200" />or use your email<span className="h-px flex-1 bg-gray-200" /></div>
     </div>

@@ -15,7 +15,7 @@ const STATUS_COLORS: Record<string, string> = { new: '#f0b92c', accepted: '#3b82
 function Kpi({ icon, label, value, money, sub, i }: { icon: string; label: string; value: number; money?: boolean; sub?: string; i: number }) {
   return (
     <Reveal delay={i * 70}>
-      <div className="group h-full rounded-2xl border border-gray-100 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
+      <div className="app-stat group h-full rounded-2xl border border-gray-100 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
         <div className="flex items-center justify-between">
           <span className="grid h-11 w-11 place-items-center rounded-xl bg-brand-50 text-brand-700 transition group-hover:bg-brand-700 group-hover:text-white"><Icon name={icon} className="h-5 w-5" /></span>
           {sub && <span className="rounded-full bg-gold-100 px-2.5 py-0.5 text-[11px] font-semibold text-gold-600">{sub}</span>}
@@ -54,14 +54,14 @@ export default function Overview() {
   ].filter(([k]) => can(k as string))
 
   return (
-    <div className="space-y-8">
+    <div className="app-home space-y-8">
       <Reveal>
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-700 to-brand-900 p-6 text-white md:p-8">
+        <div className="app-welcome brand-surface relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-700 to-brand-900 p-6 text-white md:p-8">
           <div className="pointer-events-none absolute -right-10 -top-10 h-52 w-52 rounded-full bg-gold-400/20 blur-2xl" />
           <p className="text-sm text-brand-100">{new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
           <h2 className="mt-1 font-display text-2xl font-bold md:text-3xl">{hello}{name ? `, ${name}` : ''}</h2>
           <p className="mt-1 text-sm text-brand-100">Here is how Umeed of Life is doing right now.</p>
-          {links.length > 0 && <div className="mt-5 flex flex-wrap gap-2">{links.map(([, to, label, icon]) => (
+          {links.length > 0 && <div className="app-central-links mt-5 flex flex-wrap gap-2">{links.map(([, to, label, icon]) => (
             <Link key={to} to={to} className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-medium backdrop-blur transition hover:bg-white/20"><Icon name={icon} className="h-4 w-4" />{label}</Link>
           ))}</div>}
         </div>
@@ -72,7 +72,7 @@ export default function Overview() {
 
       {s && (
         <>
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div className="app-stats grid grid-cols-2 gap-4 lg:grid-cols-4">
             <Kpi i={0} icon="users" label="Customers" value={s.customers} />
             <Kpi i={1} icon="store" label="Active stores" value={s.vendors} />
             <Kpi i={2} icon="package" label="Live products" value={s.products} />

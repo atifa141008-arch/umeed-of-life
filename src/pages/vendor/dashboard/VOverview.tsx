@@ -1,3 +1,4 @@
+import { mobileApp } from '../../../mobile/config'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../../lib/supabase'
 import { Row, pkr } from '../../../lib/format'
@@ -33,23 +34,31 @@ export default function VOverview() {
   if (prods.loading && orders.loading && ledger.loading) return <PageLoading />
 
   return (
-    <div className="space-y-6">
-      <PageHeader title={`Welcome back${vendor?.store_name ? `, ${vendor.store_name}` : ''}`} subtitle="Here is how your store is doing today."
-        actions={<Link to="/marketplace/vendor/dashboard/products?new=1" className="btn-red btn-sm !py-2.5"><Icon name="plus" className="mr-1.5 h-4 w-4" />Add product</Link>} />
+    <div className="app-home space-y-6">
+      {mobileApp ? (
+        <section className="app-welcome brand-surface">
+          <p>Welcome back</p>
+          <h1>{vendor.store_name || 'Your store'}</h1>
+          <Link to="/marketplace/vendor/dashboard/products?new=1" className="new-product">
+            <Icon name="plus" className="h-4 w-4" />Add product
+          </Link>
+        </section>
+      ) : <PageHeader title={`Welcome back${vendor?.store_name ? `, ${vendor.store_name}` : ''}`} subtitle="Here is how your store is doing today."
+        actions={<Link to="/marketplace/vendor/dashboard/products?new=1" className="btn-red btn-sm !py-2.5"><Icon name="plus" className="mr-1.5 h-4 w-4" />Add product</Link>} />}
 
       {count('rejected') > 0 && <Notice tone="red"><b>{count('rejected')} product(s) were rejected.</b> Open <Link className="font-semibold underline" to="/marketplace/vendor/dashboard/products">Products</Link> to read the reason and resubmit.</Notice>}
       {newOrders > 0 && <Notice tone="amber"><b>{newOrders} order{newOrders > 1 ? 's' : ''}</b> confirmed by the Umeed team and waiting to be packed. <Link className="font-semibold underline" to="/marketplace/vendor/dashboard/orders">Pack orders</Link></Notice>}
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <Kpi label="To pack" value={newOrders} icon="bag" tone="amber" hint="Confirmed, awaiting you" />
-        <Kpi label="Live products" value={count('approved')} icon="package" tone="green" hint="Visible to customers" />
-        <Kpi label="Pending review" value={count('pending_review')} icon="clock" tone="blue" hint="With marketplace team" />
-        <Kpi label="Pending release" value={pkr(pending)} icon="wallet" tone="red" hint="Delivered, awaiting payout" />
+      <div className="app-stats grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <Kpi label="To pack" value={newOrders} icon="bag" tone="amber" hint={mobileApp ? "Orders ready" : "Confirmed, awaiting you"} />
+        <Kpi label="Live products" value={count('approved')} icon="package" tone="green" hint={mobileApp ? "In your store" : "Visible to customers"} />
+        <Kpi label="Pending review" value={count('pending_review')} icon="clock" tone="blue" hint={mobileApp ? "Products in review" : "With marketplace team"} />
+        <Kpi label="Pending release" value={pkr(pending)} icon="wallet" tone="red" hint={mobileApp ? "Awaiting payout" : "Delivered, awaiting payout"} />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-5">
-        <Panel title="Released sales — last 7 days" className="xl:col-span-3" action={<span className="text-sm font-bold text-ink">{pkr(weekTotal)}</span>}>
-          <div className="flex h-44 items-end gap-2 sm:gap-3" role="img" aria-label="Sales per day for the last 7 days">
+      <div className="app-sections grid gap-6 xl:grid-cols-5">
+        <Panel title={mobileApp ? 'Sales · Last 7 days' : 'Released sales — last 7 days'} className="xl:col-span-3" action={<span className="text-sm font-bold text-ink">{pkr(weekTotal)}</span>}>
+          <div className={`app-chart ${weekTotal === 0 ? 'empty' : ''} flex h-44 items-end gap-2 sm:gap-3`} role="img" aria-label="Sales per day for the last 7 days">
             {bars.map((b, i) => (
               <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-2" title={`${b.label}: ${pkr(b.total)}`}>
                 <div className={`w-full rounded-t-lg ${b.total ? 'bg-mred-600' : 'bg-gray-100'}`} style={{ height: `${Math.max((b.total / max) * 100, b.total ? 6 : 3)}%` }} />

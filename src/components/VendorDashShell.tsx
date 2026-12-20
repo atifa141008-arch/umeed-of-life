@@ -150,7 +150,7 @@ export default function VendorDashShell({ vendor }: { vendor: Row }) {
   }
   if (settings.loading) return <Spinner />
   return (
-    <div className="min-h-screen bg-[#fffaf7] text-ink">
+    <div className="app-frame min-h-screen bg-[#fffaf7] text-ink">
       <aside
         className={`fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-peach-200 bg-white transition-[width] duration-300 lg:flex ${collapsed ? 'w-[76px]' : 'w-64'}`}
       >
@@ -186,7 +186,7 @@ export default function VendorDashShell({ vendor }: { vendor: Row }) {
         {menu === 'mobile' && navigation()}
       </Drawer>
       <div className={`transition-[padding] duration-300 ${collapsed ? 'lg:pl-[76px]' : 'lg:pl-64'}`}>
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-peach-200 bg-white/95 px-3 backdrop-blur md:px-7">
+        <header className="app-topbar sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-peach-200 bg-white/95 px-3 backdrop-blur md:px-7">
           <div className="lg:hidden">
             <MenuButton open={menu === 'mobile'} onClick={() => setMenu('mobile')} />
           </div>

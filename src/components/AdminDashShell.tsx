@@ -39,11 +39,11 @@ export default function AdminDashShell({ nav }: { nav: AdminNavItem[] }) {
   }
 
   return (
-    <div className="bg-gray-50/70">
+    <div className="app-frame bg-gray-50/70">
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 py-6 lg:grid-cols-[264px_minmax(0,1fr)] lg:px-6 lg:py-8">
         <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">
-          <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-            <div className="flex items-center gap-3">
+          <div className="app-profile rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+            <div className={mobileApp ? "brand-surface app-staff flex items-center gap-3" : "flex items-center gap-3"}>
               <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-mred-600 font-sans text-lg font-bold text-white">{name[0]?.toUpperCase()}</span>
               <div className="min-w-0"><p className="truncate font-sans text-[15px] font-bold text-ink">{name}</p><p className="text-xs text-gray-500">{ROLE_LABELS[role ?? ''] ?? role}</p></div>
             </div>

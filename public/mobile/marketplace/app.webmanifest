@@ -6,8 +6,8 @@
   "scope": "/apps/marketplace/",
   "start_url": "/apps/marketplace/login",
   "display": "standalone",
-  "theme_color": "#a91f24",
-  "background_color": "#fff6ef",
+  "theme_color": "#971f38",
+  "background_color": "#f5f6fa",
   "icons": [
     {
       "src": "/mobile/marketplace/icon-192.png",

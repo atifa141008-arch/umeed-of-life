@@ -6,8 +6,8 @@ cd "$(dirname "$0")/.."
 : "${KEYSTORE_PASSWORD_FILE:?Set the absolute path of its password file}"
 tools="${BUILD_TOOLS:-${ANDROID_HOME}/build-tools/36.0.0}"
 jar="${ANDROID_JAR:-${ANDROID_HOME}/platforms/android-36/android.jar}"
-version="${VERSION_NAME:-1.0.1}"
-revision="${VERSION_CODE:-2}"
+version="${VERSION_NAME:-1.0.2}"
+revision="${VERSION_CODE:-3}"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/classes"
@@ -21,12 +21,12 @@ for app in life marketplace; do
     if [[ "$app" == life ]]; then
         pkg=site.umeedoflife.team
         label='Umeed of Life'
-        color='#0B4529'
+        color='#07483F'
         filename='Umeed-of-Life.apk'
     else
         pkg=site.umeedoflife.marketplace
         label='Umeed Marketplace'
-        color='#A91F24'
+        color='#971F38'
         filename='Umeed-Marketplace.apk'
     fi
     dest="public/mobile/$app"
@@ -46,7 +46,7 @@ for app in life marketplace; do
 </resources>
 XML
     "$tools/aapt2" compile --dir "$dir/res" -o "$dir/resources.zip"
-    sed "s/APP_SCHEME/$pkg/g" android/AndroidManifest.xml > "$dir/AndroidManifest.xml"
+    sed "s/APP_SCHEME/$pkg/g;s/APP_KEY/$app/g" android/AndroidManifest.xml > "$dir/AndroidManifest.xml"
     "$tools/aapt2" link -I "$jar" --manifest "$dir/AndroidManifest.xml" --rename-manifest-package "$pkg" \
         --version-code "$revision" --version-name "$version" -o "$dir/base.apk" "$dir/resources.zip"
     zip -qj "$dir/base.apk" "$work/classes.dex"

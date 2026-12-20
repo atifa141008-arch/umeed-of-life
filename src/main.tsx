@@ -4,9 +4,10 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
 import './index.css'
+import './mobile/dashboard.css'
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    {googleReturn.appCode ? <GoogleReturn code={googleReturn.appCode} /> : googleReturn.redirecting ? null : <App />}
+    {googleReturn.returnApp || googleReturn.expired ? <GoogleReturn /> : googleReturn.redirecting ? null : <App />}
   </React.StrictMode>,
 )

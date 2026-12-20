@@ -37,7 +37,7 @@ Returns / Terms / Privacy text in `src/pages/marketplace/Policy.tsx`.
 3. Supabase → Authentication → URL Configuration: set Site URL to your site, and add
    `http://localhost:5173/marketplace/login` and `https://<your-domain>/marketplace/login` to Redirect URLs.
 4. If you already ran `schema.sql` earlier, also run `supabase/updates.sql` (stores phone / city / address from sign-up).
-The website and both dashboard apps reuse the marketplace callback. Google authenticates the account. Profile roles and dashboard permissions still determine access. The vendor application asks for confirmation before converting a buyer account. The separate team registration questionnaire still uses its email sign-up flow.
+The website and browser dashboards use the marketplace callback. Android 1.0.2 uses separate App Links for each dashboard. Google authenticates the account. Profile roles and dashboard permissions still determine access. The vendor application asks for confirmation before converting a buyer account. The separate team registration questionnaire still uses its email sign-up flow.
 
 For native sign-in and fallback steps see [Dashboard apps](android/README.md).
 

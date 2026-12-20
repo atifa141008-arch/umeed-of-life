@@ -6,8 +6,8 @@
   "scope": "/apps/life/",
   "start_url": "/apps/life/login",
   "display": "standalone",
-  "theme_color": "#0b4529",
-  "background_color": "#f1f8f3",
+  "theme_color": "#07483f",
+  "background_color": "#f5f6fa",
   "icons": [
     {
       "src": "/mobile/life/icon-192.png",

@@ -17,7 +17,7 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
 
 export function Panel({ title, action, children, className = '', pad = true }: { title?: string; action?: ReactNode; children: ReactNode; className?: string; pad?: boolean }) {
   return (
-    <section className={`overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm ${className}`}>
+    <section className={`app-panel overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm ${className}`}>
       {title && (
         <header className="flex items-center justify-between gap-3 border-b border-gray-100 px-5 py-3.5">
           <h2 className="font-sans text-[15px] font-bold text-ink">{title}</h2>{action}
@@ -34,7 +34,7 @@ const TONES: Record<string, string> = {
 }
 export function Kpi({ label, value, icon, tone = 'red', hint }: { label: string; value: ReactNode; icon: string; tone?: keyof typeof TONES; hint?: string }) {
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
+    <div className="app-stat rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
       <div className="flex items-center justify-between">
         <p className="text-xs font-medium text-gray-500">{label}</p>
         <span className={`grid h-9 w-9 place-items-center rounded-xl ${TONES[tone]}`}><Icon name={icon} className="h-[18px] w-[18px]" /></span>

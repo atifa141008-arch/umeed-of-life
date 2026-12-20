@@ -1,0 +1,26 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "site.umeedoflife.team",
+      "sha256_cert_fingerprints": [
+        "32:F2:60:8C:DC:AE:2A:2D:03:7F:95:C2:8D:31:A8:27:12:9C:07:DD:F3:A9:43:9E:0F:CF:12:DC:35:74:6E:75"
+      ]
+    }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "site.umeedoflife.marketplace",
+      "sha256_cert_fingerprints": [
+        "33:0D:90:15:B4:A1:0C:E8:91:DF:9D:32:50:51:73:75:EE:2F:E3:9D:27:2F:26:13:EE:2E:64:E8:27:E1:31:3F"
+      ]
+    }
+  }
+]

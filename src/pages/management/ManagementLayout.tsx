@@ -1,3 +1,4 @@
+import { mobileApp } from '../../mobile/config'
 import DownloadApp from '../../mobile/DownloadApp'
 import { Suspense, useCallback, useEffect, useRef, useState, ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
@@ -158,7 +159,7 @@ export default function ManagementLayout() {
     : <div className="rounded-xl bg-white px-2 py-1"><Logo className="h-10" /></div>
 
   return (
-    <div className="theme-central min-h-screen bg-gray-50 text-ink">
+    <div className="app-frame theme-central min-h-screen bg-gray-50 text-ink">
       {/* Desktop sidebar */}
       <aside className={`fixed inset-y-0 left-0 z-30 hidden flex-col bg-gradient-to-b from-brand-900 to-brand-800 transition-[width] duration-300 lg:flex ${sidebarW}`}>
         <div className={`flex h-16 items-center border-b border-white/10 ${collapsed ? 'justify-center' : 'px-4'}`}><Brand small={collapsed} /></div>
@@ -177,7 +178,7 @@ export default function ManagementLayout() {
       </Drawer>
 
       <div className={`transition-[padding] duration-300 ${collapsed ? 'lg:pl-[76px]' : 'lg:pl-64'}`}>
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-gray-200 bg-white/90 px-4 backdrop-blur md:px-8">
+        <header className="app-topbar sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-gray-200 bg-white/90 px-4 backdrop-blur md:px-8">
           <div className="lg:hidden"><MenuButton red={false} open={mobile} onClick={() => setMobile(!mobile)} /></div>
           <div className="min-w-0">
             <p className="truncate text-xs text-gray-500">Central Management{current.group ? ` / ${current.group}` : ''}</p>
@@ -225,7 +226,7 @@ export default function ManagementLayout() {
         </header>
 
         <main className="p-4 md:p-8">
-          <p className="mb-6 max-w-3xl text-sm text-gray-600">{current.desc}</p>
+          {(!mobileApp || current.path !== '') && <p className="mb-6 max-w-3xl text-sm text-gray-600">{current.desc}</p>}
           <Suspense fallback={<PageSkeleton />}><div key={pathname} className="animate-fade-in"><Outlet /></div></Suspense>
         </main>
       </div>
