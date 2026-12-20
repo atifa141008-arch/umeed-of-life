@@ -279,11 +279,22 @@ create table if not exists public.banners (
   tone text not null default 'red' check (tone in ('red','orange','peach','green')),
   active boolean not null default true, sort_order int not null default 0, created_at timestamptz default now()
 );
+alter table public.banners add column if not exists image_path text;
 alter table public.banners enable row level security;
 drop policy if exists "read banners" on public.banners;
 create policy "read banners" on public.banners for select using (active or public.has_perm('banners'));
 drop policy if exists "manage banners" on public.banners;
 create policy "manage banners" on public.banners for all using (public.has_perm('banners')) with check (public.has_perm('banners'));
+
+-- Marketplace artwork. Each editor writes a fresh file under their own user ID.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('banner-images', 'banner-images', true, 5242880, array['image/jpeg','image/png','image/webp'])
+on conflict (id) do nothing;
+drop policy if exists "banner editors upload images" on storage.objects;
+create policy "banner editors upload images" on storage.objects for insert to authenticated
+with check (bucket_id = 'banner-images' and (select public.has_perm('banners'))
+  and (storage.foldername(name))[1] = (select auth.uid())::text);
+
 
 -- close / open the marketplace from the dashboard (blocks new orders while closed)
 create or replace function public.orders_open_check() returns trigger language plpgsql security definer set search_path = public as $$
