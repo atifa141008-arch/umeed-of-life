@@ -7,6 +7,7 @@ import { ErrorNote } from './ui'
 type Props = {
   allowed: string[]            // roles allowed to sign in on this page
   onSuccess: (role: string) => void
+  onSigningIn?: (pending: boolean) => void
   title: string
   subtitle?: string
   logo?: ReactNode
@@ -26,7 +27,7 @@ const GoogleG = () => (
   </svg>
 )
 
-export default function LoginForm({ allowed, onSuccess, title, subtitle, logo, signup, google, afterGoogle, red, footer }: Props) {
+export default function LoginForm({ allowed, onSuccess, onSigningIn, title, subtitle, logo, signup, google, afterGoogle, red, footer }: Props) {
   const { signIn, signUp, signInWithGoogle, signOut } = useAuth()
   const [mode, setMode] = useState<'in' | 'up'>('in')
   const [error, setError] = useState('')
@@ -61,15 +62,21 @@ export default function LoginForm({ allowed, onSuccess, title, subtitle, logo, s
     }
 
     setBusy(true)
-    const r = await signIn(email, password)
-    if (r.error) { setBusy(false); return setError(r.error) }
-    if (!r.role || !allowed.includes(r.role)) {
-      await signOut()
+    onSigningIn?.(true)
+    try {
+      const r = await signIn(email, password)
+      if (r.error) return setError(r.error)
+      if (!r.role || !allowed.includes(r.role)) {
+        await signOut()
+        return setError('This account cannot sign in here. Use the app for your account type.')
+      }
+      onSuccess(r.role)
+    } catch {
+      setError('Sign-in could not finish. Check your connection and try again.')
+    } finally {
       setBusy(false)
-      return setError('This account cannot sign in on this page. Use the login page meant for your account type.')
+      onSigningIn?.(false)
     }
-    setBusy(false)
-    onSuccess(r.role)
   }
 
   return (

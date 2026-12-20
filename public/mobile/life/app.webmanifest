@@ -1,0 +1,25 @@
+{
+  "name": "Umeed of Life",
+  "short_name": "Umeed Life",
+  "lang": "en",
+  "id": "/apps/life/",
+  "scope": "/apps/life/",
+  "start_url": "/apps/life/login",
+  "display": "standalone",
+  "theme_color": "#0b4529",
+  "background_color": "#f1f8f3",
+  "icons": [
+    {
+      "src": "/mobile/life/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/mobile/life/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

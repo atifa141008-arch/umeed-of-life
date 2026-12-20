@@ -1,5 +1,22 @@
 {
+  "headers": [
+    {
+      "source": "/mobile/:app/:name.apk",
+      "headers": [
+        { "key": "Content-Type", "value": "application/vnd.android.package-archive" },
+        { "key": "Content-Disposition", "value": "attachment" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
+      ]
+    },
+    {
+      "source": "/mobile-worker.js",
+      "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+    }
+  ],
   "rewrites": [
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
+    { "source": "/apps/life/:path*", "destination": "/apps/life/index.html" },
+    { "source": "/apps/marketplace/:path*", "destination": "/apps/marketplace/index.html" },
+    { "source": "/((?!api/|apps/|mobile/|mobile-worker\\.js).*)", "destination": "/index.html" }
   ]
 }

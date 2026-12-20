@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase, isSupabaseConfigured } from '../lib/supabase'
+import { mobileApp } from '../mobile/config'
 import { CENTRAL_ROLES } from '../lib/format'
 
 export type Profile = {
@@ -37,18 +38,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(data.session)
       if (!data.session) setLoading(false)
     })
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
+      setSession(s)
+      if (!s) { setProfile(null); setLoading(false) }
+    })
     return () => sub.subscription.unsubscribe()
   }, [])
 
   const userId = session?.user.id
   useEffect(() => {
     if (!userId) { setProfile(null); return }
+    let current = true
     setLoading(true)
     supabase.from('profiles').select('*').eq('id', userId).maybeSingle().then(({ data }) => {
+      if (!current) return
       setProfile((data as Profile) ?? null)
       setLoading(false)
     })
+    return () => { current = false }
   }, [userId, tick])
 
   const signIn: AuthState['signIn'] = async (email, password) => {
@@ -62,7 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { data: p, error: pe } = await supabase.from('profiles').select('role').eq('id', data.user.id).maybeSingle()
       if (p?.role) role = p.role as string
       else {
-        await supabase.auth.signOut()
+        await supabase.auth.signOut(mobileApp ? {scope:'local'} : undefined)
         return { error: `Signed in, but no profile/role was found for this account${pe ? ` (${pe.message})` : ''}. Ask the IT Manager to check the profiles table in Supabase.`, role: null }
       }
     }
@@ -76,9 +83,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin + redirectPath } })
     return error ? error.message : null
   }
-  const signOut = async () => { await supabase.auth.signOut() }
+  const signOut = async () => { await supabase.auth.signOut(mobileApp ? {scope:'local'} : undefined) }
 
-  const role = profile?.role ?? null
+  const role = userId && userId === profile?.id ? profile.role : null
   return (
     <AuthContext.Provider
       value={{ session, profile, role, loading, isManagement: !!role && CENTRAL_ROLES.includes(role),

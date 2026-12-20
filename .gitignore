@@ -2,3 +2,9 @@ node_modules
 dist
 .env
 .env.local
+
+# Keep Android publisher credentials outside source control
+*.jks
+*.keystore
+*.p12
+Umeed-Android-Recovery.txt

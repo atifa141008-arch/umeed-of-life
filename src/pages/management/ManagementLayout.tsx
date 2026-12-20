@@ -1,3 +1,4 @@
+import DownloadApp from '../../mobile/DownloadApp'
 import { Suspense, useCallback, useEffect, useRef, useState, ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
@@ -163,6 +164,7 @@ export default function ManagementLayout() {
         <div className={`flex h-16 items-center border-b border-white/10 ${collapsed ? 'justify-center' : 'px-4'}`}><Brand small={collapsed} /></div>
         <div className="flex-1 overflow-y-auto px-3 py-4 [scrollbar-width:thin]"><NavItems mods={mods} counts={counts} collapsed={collapsed} dark /></div>
         <div className="space-y-1 border-t border-white/10 p-3">
+          <DownloadApp app="life" dark compact={collapsed}/>
           <a href="/" target="_blank" rel="noreferrer" className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-brand-100/80 hover:bg-white/5 hover:text-white ${collapsed ? 'justify-center' : ''}`} title="View website"><Icon name="external" className="h-[18px] w-[18px]" />{!collapsed && 'View website'}</a>
           <button onClick={() => setCollapsed(!collapsed)} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-brand-100/80 hover:bg-white/5 hover:text-white ${collapsed ? 'justify-center' : ''}`} aria-label="Collapse sidebar"><Icon name="panel" className="h-[18px] w-[18px]" />{!collapsed && 'Collapse'}</button>
         </div>
@@ -170,6 +172,7 @@ export default function ManagementLayout() {
 
       {/* Mobile drawer */}
       <Drawer open={mobile} onClose={() => setMobile(false)} red={false} header={<Logo className="h-10" />}>
+        <div className="mb-3"><DownloadApp app="life"/></div>
         <NavItems mods={mods} counts={counts} dark={false} onClick={() => setMobile(false)} />
       </Drawer>
 

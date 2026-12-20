@@ -119,7 +119,7 @@ export default function Overview() {
                   {[['applications', 'Applications to review', '/management/applications', 'mp_applications'], ['products', 'Products to review', '/management/products', 'mp_products'],
                     ['messages', 'New messages', '/management/messages', 'messages'], ['orders', 'New vendor orders', '/management/orders', 'mp_orders']].filter(([, , , m]) => can(m)).map(([k, label, to]) => (
                     <li key={k}><Link to={to} className="flex items-center justify-between rounded-xl bg-gray-50 px-4 py-3 text-sm transition hover:bg-brand-50">
-                      <span>{label}</span><span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${s.pending[k] > 0 ? 'bg-gold-400 text-brand-900' : 'bg-white text-gray-400'}`}>{s.pending[k]}</span></Link></li>
+                      <span>{label}</span><span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${s.pending?.[k] > 0 ? 'bg-gold-400 text-brand-900' : 'bg-white text-gray-400'}`}>{s.pending?.[k] ?? "—"}</span></Link></li>
                   ))}
                 </ul>
               </div>

@@ -1,3 +1,4 @@
+import DownloadApp from '../mobile/DownloadApp'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Row } from '../lib/format'
@@ -115,6 +116,7 @@ export default function VendorDashShell({ vendor }: { vendor: Row }) {
             </div>
           )
         })}
+        <DownloadApp app="marketplace" compact={small}/>
         {!small && (
           <div className="my-4 rounded-2xl border border-peach-200 bg-peach-50 p-3.5 text-xs">
             <div className="flex items-center gap-2">
@@ -127,14 +129,14 @@ export default function VendorDashShell({ vendor }: { vendor: Row }) {
             <p className="mt-2 font-bold text-mred-700">{types.map(typeLabel).join(' + ')}</p>
           </div>
         )}
-        <Link
+        <a target="_blank" rel="noopener noreferrer"
           className="mt-auto flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-gray-600 hover:bg-peach-50"
-          to="/marketplace"
+          href="/marketplace"
           aria-label="Visit marketplace"
         >
           <Icon name="external" />
           {!small && 'Visit marketplace'}
-        </Link>
+        </a>
         <button
           onClick={() => signOut()}
           aria-label="Sign out"

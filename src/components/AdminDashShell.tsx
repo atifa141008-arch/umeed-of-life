@@ -1,5 +1,7 @@
+import DownloadApp from '../mobile/DownloadApp'
+import { mobileApp } from '../mobile/config'
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabase'
 import { ROLE_LABELS } from '../lib/format'
@@ -38,17 +40,18 @@ export default function AdminDashShell({ nav }: { nav: AdminNavItem[] }) {
 
   return (
     <div className="bg-gray-50/70">
-      <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 lg:grid-cols-[264px_minmax(0,1fr)] lg:px-6 lg:py-8">
-        <aside className="lg:sticky lg:top-24 lg:self-start">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 py-6 lg:grid-cols-[264px_minmax(0,1fr)] lg:px-6 lg:py-8">
+        <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">
           <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
             <div className="flex items-center gap-3">
               <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-mred-600 font-sans text-lg font-bold text-white">{name[0]?.toUpperCase()}</span>
               <div className="min-w-0"><p className="truncate font-sans text-[15px] font-bold text-ink">{name}</p><p className="text-xs text-gray-500">{ROLE_LABELS[role ?? ''] ?? role}</p></div>
             </div>
+            {!mobileApp && <div className="mt-3"><DownloadApp app="marketplace"/></div>}
             <p className="mt-4 hidden px-1 text-[11px] font-semibold uppercase tracking-wider text-gray-400 lg:block">Marketplace management</p>
             <nav className="mt-2 hidden space-y-1 lg:block" aria-label="Marketplace management">{nav.map((n) => item(n))}</nav>
             <div className="mt-4 hidden border-t border-gray-100 pt-3 lg:block">
-              <Link to="/marketplace" className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm text-gray-600 hover:bg-gray-50"><Icon name="external" className="h-4 w-4" />View marketplace</Link>
+              <a href="/marketplace" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm text-gray-600 hover:bg-gray-50"><Icon name="external" className="h-4 w-4" />View marketplace</a>
               <button onClick={() => signOut()} className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm text-gray-600 hover:bg-red-50 hover:text-mred-700"><Icon name="logout" className="h-4 w-4" />Sign out</button>
             </div>
           </div>

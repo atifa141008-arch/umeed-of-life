@@ -2,7 +2,7 @@ import AdminDashShell, { AdminNavItem } from '../../components/AdminDashShell'
 import { usePermissions } from '../../context/PermissionsContext'
 
 const B = '/marketplace/admin'
-const ALL: (AdminNavItem & { perm: string })[] = [
+export const adminSections: (AdminNavItem & { perm: string })[] = [
   { to: B, label: 'Applications', icon: 'users', end: true, perm: 'mp_applications', badge: 'applications', desc: 'Review, approve or reject vendor applications.' },
   { to: `${B}/vendors`, label: 'Vendors', icon: 'store', perm: 'mp_vendors', desc: 'Approved stores — suspend or reactivate.' },
   { to: `${B}/products`, label: 'Products', icon: 'package', perm: 'mp_products', badge: 'products', desc: 'Moderate products before they go live.' },
@@ -12,5 +12,5 @@ const ALL: (AdminNavItem & { perm: string })[] = [
 ]
 export default function AdminLayout() {
   const { can } = usePermissions()
-  return <AdminDashShell nav={ALL.filter((n) => can(n.perm))} />
+  return <AdminDashShell nav={adminSections.filter((n) => can(n.perm))} />
 }

@@ -1,4 +1,6 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import AppGate from './mobile/AppGate'
+import { mobileApp } from './mobile/config'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { CartProvider } from './context/CartContext'
 import Layout from './components/Layout'
@@ -68,14 +70,60 @@ const OrderDetails = lazy(()=>import('./payments/OrderDetails'))
 const M_LOGIN = '/marketplace/login'
 const V_LOGIN = '/marketplace/vendor/login'
 
+// Share the guarded dashboard routes between the website and installed apps.
+const centralDashboard = (
+  <Route path="/management" element={<RequireRole roles={CENTRAL_ROLES} loginPath="/management/login"><ManagementLayout /></RequireRole>}>
+    <Route path="payments" element={<RequireRole roles={['ceo','finance_manager']} loginPath="/management/login"><Payments/></RequireRole>} />
+    {MODULES.map((m) => {
+      const Page = PAGES[m.key]
+      return <Route key={m.key} index={m.path === ''} path={m.path || undefined} element={<ModuleGuard module={m.key}><Page /></ModuleGuard>} />
+    })}
+  </Route>
+)
+const sellerDashboard = (
+  <Route path="dashboard" element={<RequireRole roles={['vendor']} loginPath={V_LOGIN}><VendorLayout /></RequireRole>}>
+    <Route index element={<VOverview />} />
+    <Route path="products" element={<VProducts />} />
+    <Route path="orders" element={<VOrders />} />
+    <Route path="bulk" element={<VBulk />} />
+    <Route path="finance" element={<VFinance />} />
+    <Route path="store" element={<VStore />} />
+  </Route>
+)
+const staffDashboard = (
+  <Route path="admin" element={<RequireRole roles={MARKET_STAFF_ROLES} loginPath={M_LOGIN}><AdminLayout /></RequireRole>}>
+    <Route index element={<ModuleGuard module="mp_applications"><Applications /></ModuleGuard>} />
+    <Route path="vendors" element={<ModuleGuard module="mp_vendors"><AVendors /></ModuleGuard>} />
+    <Route path="products" element={<ModuleGuard module="mp_products"><AProducts /></ModuleGuard>} />
+    <Route path="orders" element={<ModuleGuard module="mp_orders"><AOrders /></ModuleGuard>} />
+    <Route path="categories" element={<ModuleGuard module="mp_categories"><ACategories /></ModuleGuard>} />
+    <Route path="banners" element={<ModuleGuard module="banners"><BannersAdmin /></ModuleGuard>} />
+  </Route>
+)
+
+function DashboardApp() {
+  const app = mobileApp!
+  return <AppGate app={app}>{home => (
+    <Routes>
+      {app === 'life' ? centralDashboard : (
+        <Route path="/marketplace">
+          {staffDashboard}
+          <Route path="vendor">{sellerDashboard}</Route>
+        </Route>
+      )}
+      <Route path="*" element={<Navigate replace to={home} />} />
+    </Routes>
+  )}</AppGate>
+}
+
 export default function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={mobileApp ? "/apps/" + mobileApp : "/"}>
       <AuthProvider>
         <SiteProvider>
         <PermissionsProvider>
         <ToastProvider>
-        <CartProvider>
+        {mobileApp ? <DashboardApp/> : <CartProvider>
           <Routes>
             {/* ===== Central website ===== */}
             <Route element={<Layout />}>
@@ -97,13 +145,7 @@ export default function App() {
             <Route path="/management/registration" element={<StaffRegistration />} />
 
             {/* ===== Central management dashboard (full screen, no public header/footer) ===== */}
-            <Route path="/management" element={<RequireRole roles={CENTRAL_ROLES} loginPath="/management/login"><ManagementLayout /></RequireRole>}>
-              <Route path="payments" element={<RequireRole roles={['ceo','finance_manager']} loginPath="/management/login"><Payments/></RequireRole>} />
-              {MODULES.map((m) => {
-                const Page = PAGES[m.key]
-                return <Route key={m.key} index={m.path === ''} path={m.path || undefined} element={<ModuleGuard module={m.key}><Page /></ModuleGuard>} />
-              })}
-            </Route>
+            {centralDashboard}
 
             {/* ===== Vendor area: /marketplace/vendor (not linked from the shopping pages) ===== */}
             <Route path="/marketplace/vendor" element={<VendorShell />}>
@@ -111,14 +153,7 @@ export default function App() {
               <Route path="apply" element={<Apply />} />
               <Route path="login" element={<VendorLogin />} />
               <Route path="application-status" element={<RequireRole roles={['applicant', 'vendor']} loginPath={V_LOGIN}><ApplicationStatus /></RequireRole>} />
-              <Route path="dashboard" element={<RequireRole roles={['vendor']} loginPath={V_LOGIN}><VendorLayout /></RequireRole>}>
-                <Route index element={<VOverview />} />
-                <Route path="products" element={<VProducts />} />
-                <Route path="orders" element={<VOrders />} />
-                <Route path="bulk" element={<VBulk />} />
-                <Route path="finance" element={<VFinance />} />
-                <Route path="store" element={<VStore />} />
-              </Route>
+              {sellerDashboard}
               <Route path="*" element={<MarketNotFound home="/marketplace/vendor" label="Back to vendor page" />} />
             </Route>
 
@@ -139,18 +174,11 @@ export default function App() {
               <Route path="orders" element={<RequireRole roles={['customer']} loginPath={M_LOGIN}><Suspense fallback={<Spinner />}><Orders /></Suspense></RequireRole>} />
               <Route path="orders/:id" element={<RequireRole roles={['customer']} loginPath={M_LOGIN}><Suspense fallback={<Spinner />}><OrderDetails /></Suspense></RequireRole>} />
               <Route path="account" element={<RequireRole roles={['customer']} loginPath={M_LOGIN}><Account /></RequireRole>} />
-              <Route path="admin" element={<RequireRole roles={MARKET_STAFF_ROLES} loginPath={M_LOGIN}><AdminLayout /></RequireRole>}>
-                <Route index element={<ModuleGuard module="mp_applications"><Applications /></ModuleGuard>} />
-                <Route path="vendors" element={<ModuleGuard module="mp_vendors"><AVendors /></ModuleGuard>} />
-                <Route path="products" element={<ModuleGuard module="mp_products"><AProducts /></ModuleGuard>} />
-                <Route path="orders" element={<ModuleGuard module="mp_orders"><AOrders /></ModuleGuard>} />
-                <Route path="categories" element={<ModuleGuard module="mp_categories"><ACategories /></ModuleGuard>} />
-                <Route path="banners" element={<ModuleGuard module="banners"><BannersAdmin /></ModuleGuard>} />
-              </Route>
+              {staffDashboard}
               <Route path="*" element={<MarketNotFound />} />
             </Route>
           </Routes>
-        </CartProvider>
+        </CartProvider>}
         </ToastProvider>
         </PermissionsProvider>
         </SiteProvider>

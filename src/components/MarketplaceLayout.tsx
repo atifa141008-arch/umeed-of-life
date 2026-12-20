@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import DownloadApp from '../mobile/DownloadApp'
 import MarketLogo from './MarketLogo'
 import Icon from './Icon'
 import MenuButton from './MenuButton'
@@ -121,6 +122,7 @@ export default function MarketplaceLayout() {
             )}
           </div>
         </DrawerItem>
+        {isStaff && <div className="mb-3"><DownloadApp app="marketplace"/></div>}
         {links.map((l, i) => (
           <DrawerItem key={l.to} i={i + 1}>
             <NavLink to={l.to} end={l.end} className={({ isActive }) => `flex items-center gap-3 rounded-xl px-3 py-3 text-[15px] font-medium ${isActive ? 'bg-peach-100 text-mred-700' : 'text-gray-700 hover:bg-gray-50'}`}>
