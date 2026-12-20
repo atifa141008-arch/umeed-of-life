@@ -1,3 +1,4 @@
+import '../lib/googleReturn'
 export const apps = {
   life: {
     name: 'Umeed of Life',

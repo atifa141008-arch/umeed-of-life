@@ -1,3 +1,4 @@
+import GoogleSignIn from '../../components/GoogleSignIn'
 import { ChangeEvent, FormEvent, ReactNode, useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
@@ -163,6 +164,7 @@ export default function Apply() {
         {step === 0 && (
           <form onSubmit={createAccount} className="space-y-4">
             <p className="text-sm text-gray-600">Create your vendor account. Use an email that is not used for shopping. Already started? <Link to="/marketplace/vendor/login" className="font-semibold text-mred-600">Sign in</Link></p>
+            <GoogleSignIn disabled={busy} />
             <L t="Full name"><input name="name" required className="input" /></L>
             <L t="Email"><input name="email" type="email" required className="input" /></L>
             <L t="Password (8+ characters)"><input name="password" type="password" minLength={8} required className="input" /></L>

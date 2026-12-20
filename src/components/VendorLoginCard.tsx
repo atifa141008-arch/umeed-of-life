@@ -1,3 +1,4 @@
+import GoogleSignIn from './GoogleSignIn'
 import { FormEvent, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -46,6 +47,7 @@ export default function VendorLoginCard() {
           <h2 className="text-2xl font-bold">Vendor login</h2>
           <p className="mt-1 text-sm text-gray-500">For approved vendors and applicants.</p>
           {!isSupabaseConfigured && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs text-amber-800">Supabase is not connected yet.</p>}
+          <GoogleSignIn disabled={busy} />
           <form onSubmit={submit} className="mt-5 space-y-4">
             <label className="block text-sm font-medium">Email<input name="email" type="email" required autoComplete="username" className="input mt-1" /></label>
             <label className="block text-sm font-medium">Password<input name="password" type="password" required autoComplete="current-password" className="input mt-1" /></label>

@@ -131,7 +131,26 @@ public final class DashboardActivity extends Activity {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                 android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
         }
-        loadDashboard();
+        if (!handleGoogleReturn(getIntent())) loadDashboard();
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        handleGoogleReturn(intent);
+    }
+
+    // Only accept a PKCE authorization code for this package. The matching
+    // verifier stays in the WebView. Never load a URL supplied by an intent.
+    private boolean handleGoogleReturn(Intent intent) {
+        Uri uri = intent.getData();
+        if (!Intent.ACTION_VIEW.equals(intent.getAction()) || uri == null ||
+            !getPackageName().equals(uri.getScheme()) || !"google".equals(uri.getEncodedAuthority()) ||
+            !"/return".equals(uri.getEncodedPath())) return false;
+        String code = uri.getQueryParameter("code");
+        if (code == null || !code.matches("[a-zA-Z0-9_-]{20,256}")) return false;
+        offline.setVisibility(View.GONE);
+        page.loadUrl("https://" + HOST + basePath + "login?code=" + Uri.encode(code));
+        return true;
     }
 
     private boolean ownPage(Uri target) {

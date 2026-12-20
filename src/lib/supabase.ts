@@ -8,5 +8,5 @@ export const isSupabaseConfigured = Boolean(url && key)
 
 // Placeholder values keep the site running before Supabase is connected.
 export const supabase = createClient(url ?? 'http://localhost:54321', key ?? 'public-anon-key', mobileApp
-  ? { auth: { storageKey: 'umeed-' + mobileApp + '-auth' } }
+  ? { auth: { storageKey: 'umeed-' + mobileApp + '-auth', flowType: 'pkce' } }
   : undefined)

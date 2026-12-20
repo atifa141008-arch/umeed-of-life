@@ -30,14 +30,16 @@ Each page rejects accounts of the wrong type. Sessions persist (Supabase), so pe
 Default commission (10%) and delivery fee (PKR 250 per vendor shipment) — editable in Management → Finance.
 Returns / Terms / Privacy text in `src/pages/marketplace/Policy.tsx`.
 
-## Continue with Google (marketplace login)
+## Continue with Google
 1. Google Cloud Console → APIs & Services → Credentials → create an **OAuth client ID** (Web application).
    Add this Authorized redirect URI: `https://<your-project>.supabase.co/auth/v1/callback`
 2. Supabase → Authentication → Providers → Google → enable, paste Client ID + Secret.
 3. Supabase → Authentication → URL Configuration: set Site URL to your site, and add
    `http://localhost:5173/marketplace/login` and `https://<your-domain>/marketplace/login` to Redirect URLs.
 4. If you already ran `schema.sql` earlier, also run `supabase/updates.sql` (stores phone / city / address from sign-up).
-Google is offered to buyers only. Vendors apply with email at `/marketplace/vendor`.
+The website and both dashboard apps reuse the marketplace callback. Google authenticates the account. Profile roles and dashboard permissions still determine access. The vendor application asks for confirmation before converting a buyer account. The separate team registration questionnaire still uses its email sign-up flow.
+
+For native sign-in and fallback steps see [Dashboard apps](android/README.md).
 
 ## Route map (one site, one domain)
 **Central website** — `/`, `/about`, `/departments`, `/impact`, `/careers`, `/news`, `/contact`, `/essentials`, `/care`, `/workhub`, `/global`
