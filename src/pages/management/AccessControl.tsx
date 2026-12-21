@@ -16,21 +16,32 @@ const ROLE_NOTE: Record<string, string> = {
 export default function AccessControl() {
   const toast = useToast()
   const { reload } = usePermissions()
+  const [bannerTable, setBannerTable] = useState('role_permissions')
   const [m, setM] = useState<Record<string, boolean>>({})
   const [loading, setLoading] = useState(true)
   const [err, setErr] = useState('')
 
   useEffect(() => {
-    supabase.from('role_permissions').select('*').then(({ data, error }) => {
+    Promise.all([
+      supabase.from('role_permissions').select('*'),
+      supabase.from('umeed_role_permissions').select('role,module,allowed').eq('module','banners'),
+    ]).then(([{ data, error }, banners]) => {
       if (error) setErr(error.message)
-      else setM(Object.fromEntries((data ?? []).map((r: any) => [`${r.role}:${r.module}`, r.allowed])))
+      else {
+        let rows = data ?? []
+        if (!banners.error) {
+          setBannerTable('umeed_role_permissions')
+          rows = [...rows.filter(r => r.module !== 'banners'), ...banners.data]
+        } else if (!['PGRST205','42P01'].includes(banners.error.code)) setErr(banners.error.message)
+        setM(Object.fromEntries(rows.map(r => [`${r.role}:${r.module}`, r.allowed])))
+      }
       setLoading(false)
     })
   }, [])
 
   const toggle = async (role: string, module: string, v: boolean) => {
     setM((x) => ({ ...x, [`${role}:${module}`]: v }))
-    const { error } = await supabase.from('role_permissions').upsert({ role, module, allowed: v })
+    const { error } = await supabase.from(module === 'banners' ? bannerTable : 'role_permissions').upsert({ role, module, allowed: v })
     if (error) { setM((x) => ({ ...x, [`${role}:${module}`]: !v })); return toast(error.message, 'err') }
     await supabase.from('audit_logs').insert({ action: 'change_permission', entity: 'role_permissions', details: { role, module, allowed: v } })
     reload(); toast(`${ROLE_LABELS[role]}: ${v ? 'granted' : 'removed'} — ${MODULES.find((x) => x.key === module)?.label}`)
@@ -38,8 +49,12 @@ export default function AccessControl() {
   const reset = async () => {
     if (!confirm('Reset every role to the default access?')) return
     const rows = MATRIX_ROLES.flatMap((r) => MODULES.map((mod) => ({ role: r, module: mod.key, allowed: (DEFAULT_PERMS[r] ?? []).includes(mod.key) })))
-    const { error } = await supabase.from('role_permissions').upsert(rows)
-    if (error) return toast(error.message, 'err')
+    const updates = bannerTable === 'role_permissions'
+      ? [supabase.from('role_permissions').upsert(rows)]
+      : [supabase.from('role_permissions').upsert(rows.filter(r => r.module !== 'banners')),
+         supabase.from(bannerTable).upsert(rows.filter(r => r.module === 'banners'))]
+    const failed = (await Promise.all(updates)).find(res => res.error)
+    if (failed?.error) return toast(failed.error.message, 'err')
     setM(Object.fromEntries(rows.map((r) => [`${r.role}:${r.module}`, r.allowed]))); reload(); toast('Defaults restored')
   }
 

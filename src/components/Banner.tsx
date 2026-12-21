@@ -43,7 +43,7 @@ export function BannerSlide({ slide, active = true, load = true, preview, source
   )
 }
 
-export default function Banner() {
+export default function Banner({ preview = false }: { preview?: boolean }) {
   const [slides, setSlides] = useState<Slide[]>(isSupabaseConfigured ? [] : DEFAULTS)
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -54,7 +54,7 @@ export default function Banner() {
   useEffect(() => {
     if (!isSupabaseConfigured) return
     let current = true
-    supabase.from('banners').select('*').eq('active', true).order('sort_order').order('created_at').then(({ data, error }) => {
+    supabase.from('banners').select('*').eq('active', true).order('sort_order').order('created_at').order('id').then(({ data, error }) => {
       if (current) setSlides(!error && data?.length ? data : DEFAULTS)
     })
     return () => { current = false }
@@ -86,7 +86,7 @@ export default function Banner() {
       }}>
       <div className="market-slides" aria-live={paused ? 'polite' : 'off'}>
         {slides.map((slide, n) => (
-          <BannerSlide key={n} slide={slide} active={index === n} load={index === n || n === (index + 1) % count} />
+          <BannerSlide key={n} preview={preview} slide={slide} active={index === n} load={index === n || n === (index + 1) % count} />
         ))}
       </div>
       {count > 1 && <div className="market-controls">

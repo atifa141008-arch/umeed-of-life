@@ -153,7 +153,7 @@ export default function Install({ app }: { app: AppKey }) {
             ))}
           </div>
           <p className={'mt-5 text-xs font-semibold ' + accent}>
-            {apple ? 'Safari · Home Screen web app' : 'Android 8+ · APK · v1.0.2'}
+            {apple ? 'Safari · Home Screen web app' : 'Android 8+ · APK · v1.0.3'}
           </p>
           <ol className="my-5 space-y-4 text-sm leading-6 text-gray-700">
             {steps.map((s, i) => (

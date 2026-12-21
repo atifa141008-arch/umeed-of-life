@@ -77,3 +77,20 @@
 @media (prefers-reduced-motion: reduce) {
   .market-slide,.market-dots span { transition:none }
 }
+
+.live-banners { width:min(95vw,930px); padding:0; border:0; border-radius:22px; margin:auto; color:#192437 }
+.live-banners::backdrop { background:#08142299; backdrop-filter:blur(4px) }
+body:has(.live-banners[open]) { overflow:hidden }
+.banner-view,.banner-shortcut { display:inline-flex; align-items:center; justify-content:center; gap:7px; font-weight:700; font-size:13px; border-radius:12px; padding:10px 14px }
+.banner-view { background:white; border:1px solid #dce2e7; color:var(--accent,#146449) }
+.banner-shortcut { color:white; background:#ffffff21; border:1px solid #ffffff45; margin-left:auto; flex-shrink:0 }
+.app-staff .banner-shortcut { margin-block:2px }
+@media(max-width:400px) {
+  [data-dashboard] .app-profile .app-staff { padding:14px; gap:8px }
+  [data-dashboard] .app-profile .app-staff > span { width:36px; height:36px }
+  [data-dashboard] .app-profile .app-staff p:first-child { font-size:15px }
+  .app-staff .banner-shortcut { padding:10px 9px; font-size:12px }
+}
+@media(max-width:350px) {
+  .app-staff .banner-shortcut svg { display:none }
+}

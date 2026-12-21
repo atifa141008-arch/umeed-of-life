@@ -1,3 +1,4 @@
+import BannerShortcut from '../../mobile/BannerShortcut'
 import { mobileApp } from '../../mobile/config'
 import DownloadApp from '../../mobile/DownloadApp'
 import { Suspense, useCallback, useEffect, useRef, useState, ReactNode } from 'react'
@@ -172,7 +173,7 @@ export default function ManagementLayout() {
       </aside>
 
       {/* Mobile drawer */}
-      <Drawer open={mobile} onClose={() => setMobile(false)} red={false} header={<Logo className="h-10" />}>
+      <Drawer open={mobile} onClose={() => setMobile(false)} red={false} header={<div className="flex flex-1 items-center justify-between gap-2 pr-2"><Logo className="h-10" />{mobileApp && <div className="rounded-xl bg-brand-700"><BannerShortcut /></div>}</div>}>
         <div className="mb-3"><DownloadApp app="life"/></div>
         <NavItems mods={mods} counts={counts} dark={false} onClick={() => setMobile(false)} />
       </Drawer>

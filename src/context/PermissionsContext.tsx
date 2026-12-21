@@ -19,10 +19,19 @@ export function PermissionsProvider({ children }: { children: ReactNode }) {
     if (!isSupabaseConfigured || !session) return
     let on = true
     setLoading(true)
-    supabase.from('role_permissions').select('module, allowed').eq('role', role).then(({ data, error }) => {
+    // The live banner policy uses has_perm, which can differ from legacy role_permissions.
+    Promise.all([
+      supabase.from('role_permissions').select('module, allowed').eq('role', role),
+      supabase.rpc('has_perm', { p_module: 'banners' }),
+    ]).then(([{ data, error }, banner]) => {
       if (!on) return
       // table missing (SQL not run yet) → fall back to the built-in defaults
-      setAllowed(error ? new Set(DEFAULT_PERMS[role] ?? []) : new Set((data ?? []).filter((r: any) => r.allowed).map((r: any) => r.module as string)))
+      const next = new Set<string>(error ? DEFAULT_PERMS[role] ?? [] : (data ?? []).filter(r => r.allowed).map(r => r.module))
+      if (!banner.error && typeof banner.data === 'boolean') {
+        if (banner.data) next.add('banners')
+        else next.delete('banners')
+      }
+      setAllowed(next)
       setResolvedRole(role)
       setLoading(false)
     })

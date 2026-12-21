@@ -1,3 +1,4 @@
+import BannerShortcut from '../mobile/BannerShortcut'
 import DownloadApp from '../mobile/DownloadApp'
 import { mobileApp } from '../mobile/config'
 import { useEffect, useState } from 'react'
@@ -46,6 +47,7 @@ export default function AdminDashShell({ nav }: { nav: AdminNavItem[] }) {
             <div className={mobileApp ? "brand-surface app-staff flex items-center gap-3" : "flex items-center gap-3"}>
               <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-mred-600 font-sans text-lg font-bold text-white">{name[0]?.toUpperCase()}</span>
               <div className="min-w-0"><p className="truncate font-sans text-[15px] font-bold text-ink">{name}</p><p className="text-xs text-gray-500">{ROLE_LABELS[role ?? ''] ?? role}</p></div>
+              <BannerShortcut />
             </div>
             {!mobileApp && <div className="mt-3"><DownloadApp app="marketplace"/></div>}
             <p className="mt-4 hidden px-1 text-[11px] font-semibold uppercase tracking-wider text-gray-400 lg:block">Marketplace management</p>

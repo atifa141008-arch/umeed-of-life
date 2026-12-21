@@ -115,6 +115,10 @@ public final class DashboardActivity extends Activity {
                         if (type.contains("/")) mime.add(type.trim());
                     }
                 }
+                // Keep the system picker on photos for banner and product images.
+                boolean photosOnly = !mime.isEmpty();
+                for (String type : mime) if (!type.startsWith("image/")) photosOnly = false;
+                if (photosOnly) pick.setType("image/*");
                 if (!mime.isEmpty()) pick.putExtra(Intent.EXTRA_MIME_TYPES, mime.toArray(new String[0]));
                 pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
                 picker = callback;

@@ -1,3 +1,5 @@
+import { mobileApp } from '../../mobile/config'
+import { LiveBannerButton } from '../../mobile/BannerShortcut'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
@@ -61,7 +63,9 @@ export default function Overview() {
           <p className="text-sm text-brand-100">{new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
           <h2 className="mt-1 font-display text-2xl font-bold md:text-3xl">{hello}{name ? `, ${name}` : ''}</h2>
           <p className="mt-1 text-sm text-brand-100">Here is how Umeed of Life is doing right now.</p>
-          {links.length > 0 && <div className="app-central-links mt-5 flex flex-wrap gap-2">{links.map(([, to, label, icon]) => (
+          {(links.length > 0 || mobileApp) && <div className="app-central-links mt-5 flex flex-wrap gap-2">
+            {mobileApp && !can('banners') && <LiveBannerButton compact />}
+            {links.map(([, to, label, icon]) => (
             <Link key={to} to={to} className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-medium backdrop-blur transition hover:bg-white/20"><Icon name={icon} className="h-4 w-4" />{label}</Link>
           ))}</div>}
         </div>

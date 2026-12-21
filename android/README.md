@@ -19,6 +19,10 @@ The APK keeps the PKCE verifier in its own WebView. The system browser receives 
 
 Serve `/.well-known/assetlinks.json` directly from the production host. Verify each package fingerprint against the release certificate. If the browser handles the return itself, it can open only the originating app, with a single return button if automatic opening is blocked. Version 1.0.1 uses this fallback. Update older APKs to 1.0.2. A wrong role signs out locally and displays an inline error. Never log or display authorization codes.
 
+## Marketplace banners
+
+In 1.0.3, use the Banners action in the central app or Marketplace team profile to open the live carousel. Editors can add photos, preview changes, reorder slides and toggle visibility. Team members without banner permissions see only published slides. The Android picker filters to images for image-only fields.
+
 ## Android releases
 
 Use a JDK with Java 8 support, Android SDK Platform 36, Build Tools 36.0.0, bash and zip. Set `ANDROID_HOME` to your SDK directory. The script also accepts explicit `ANDROID_JAR`, `BUILD_TOOLS` and optional `ECJ_JAR` paths.
@@ -28,7 +32,7 @@ Keep the original publishing keystore and its password outside the repository. S
 For the next native release, increment the version code and set the matching version label on the install page. For example, run the following from the project root.
 
 ```sh
-VERSION_CODE=4 VERSION_NAME=1.0.3 bash android/build.sh
+VERSION_CODE=5 VERSION_NAME=1.0.4 bash android/build.sh
 node --test tests/*.test.mjs
 npm run build
 ```
