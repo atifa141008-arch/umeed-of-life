@@ -21,5 +21,5 @@ export default defineConfig({
       },
     },
   ],
-  build: { rollupOptions: { input: ['index.html', 'apps/life/index.html', 'apps/marketplace/index.html'] } },
+  build: { rollupOptions: { input: ['index.html', 'apps/life/index.html', 'apps/marketplace/index.html', 'apps/essential/index.html'] } },
 })
