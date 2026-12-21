@@ -37,6 +37,7 @@ import {
   Empty,
   rpc,
 } from './shared'
+import { StoreHeader } from './StoreHeader'
 import { Shop, Product, Bag, Partner } from './Shop'
 import { Dashboard, Management } from './Dashboard'
 import { Inventory, Control, Orders, Wallet, People, Reports } from './Manage'
@@ -350,7 +351,11 @@ function App() {
     ['account', 'Account', 'UserRound'],
   ]
   const nav = links.map(([to, label, icon]) => (
-    <button key={to} className={page === to ? 'current' : ''} onClick={() => go(to)}>
+    <button
+      key={to}
+      className={page === to ? 'current' : ''}
+      onClick={() => (to === 'shop' ? shop() : go(to))}
+    >
       <Icon name={icon} />
       {label}
     </button>
@@ -364,45 +369,7 @@ function App() {
           </Management>
         ) : (
           <>
-            {(!android || user) && (
-              <>
-                <div className="strip">
-                  {resale ? 'Dropship mode · Trade prices' : 'Umeed Essential   ✦   Beauty & personal care'}
-                </div>
-                <header>
-                  <div className="wrap row spread">
-                    <button className="brand" onClick={() => go('home')}>
-                      <img alt="Umeed Essential" src={root + 'logo.webp'} />
-                    </button>
-                    <nav>{nav}</nav>
-                    <div className="row actions">
-                      <button
-                        aria-label="Search"
-                        onClick={() => {
-                          shop()
-                          setTimeout(() => document.getElementById('search')?.focus(), 150)
-                        }}
-                      >
-                        <Icon name="Search" />
-                      </button>
-                      <button aria-label="Wishlist" onClick={() => go('saved')}>
-                        <Icon name="Heart" />
-                        {favorites.length > 0 && <i>{favorites.length}</i>}
-                      </button>
-                      {user && (
-                        <button aria-label="Notifications" onClick={() => go('alerts')}>
-                          <Icon name="Bell" />
-                        </button>
-                      )}
-                      <button aria-label="Bag" onClick={() => go('bag')}>
-                        <Icon name="ShoppingBag" />
-                        {n > 0 && <i>{n}</i>}
-                      </button>
-                    </div>
-                  </div>
-                </header>
-              </>
-            )}
+            {(!android || user) && <StoreHeader links={links} count={n} />}
             <main className="wrap" key={page}>
               {pages[page] || pages.home}
             </main>

@@ -1,3 +1,4 @@
+import MenuMark from './MenuMark'
 import { ReactNode } from 'react'
 
 const P: Record<string, ReactNode> = {
@@ -48,6 +49,7 @@ const P: Record<string, ReactNode> = {
 }
 
 export default function Icon({ name, className = 'h-5 w-5' }: { name: keyof typeof P | string; className?: string }) {
+  if (name === 'categoryMenu') return <MenuMark width={28} className="shrink-0" />
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
       {P[name]}

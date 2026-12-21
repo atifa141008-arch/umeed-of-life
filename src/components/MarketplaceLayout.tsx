@@ -17,7 +17,7 @@ import { useRows } from './ui'
 
 const links = [
   { to: '/marketplace', label: 'Home', icon: 'home', end: true },
-  { to: '/marketplace/categories', label: 'Categories', icon: 'apps' },
+  { to: '/marketplace/categories', label: 'Categories', icon: 'categoryMenu' },
   { to: '/marketplace/shop', label: 'Shop', icon: 'bag' },
   { to: '/marketplace/vendors', label: 'Stores', icon: 'store' },
   { to: '/marketplace/about', label: 'About Us', icon: 'info' },
@@ -97,7 +97,7 @@ export default function MarketplaceLayout() {
           <div className="mx-auto flex max-w-7xl items-center gap-1 px-4 py-1.5">
             <NavLink to="/marketplace" end className={navCls}>Home</NavLink>
             <div className="group relative">
-              <button className="flex items-center gap-1 rounded-full px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-peach-100 group-hover:bg-peach-100">Categories <Icon name="down" className="h-4 w-4 transition group-hover:rotate-180" /></button>
+              <button className="flex items-center gap-1 rounded-full px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-peach-100 group-hover:bg-peach-100"><span className="mr-1 text-mred-700"><Icon name="categoryMenu" /></span>Categories <Icon name="down" className="h-4 w-4 transition group-hover:rotate-180" /></button>
               <div className="invisible absolute left-0 top-full z-50 w-64 translate-y-2 rounded-2xl bg-white p-2 opacity-0 shadow-xl ring-1 ring-peach-200 transition-all duration-200 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
                 {categories.map((c) => <Link key={c.slug} to={`/marketplace/shop?category=${c.slug}`} className="block rounded-xl px-4 py-2 text-sm text-gray-700 hover:bg-peach-100 hover:text-mred-700">{c.name}</Link>)}
               </div>
@@ -156,9 +156,9 @@ export default function MarketplaceLayout() {
 
       {/* Mobile bottom tabs */}
       <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-peach-200 bg-white/95 backdrop-blur lg:hidden" aria-label="Quick navigation">
-        {[['/marketplace', 'Home', 'home', true], ['/marketplace/categories', 'Categories', 'apps', false], ['/marketplace/cart', 'Cart', 'cart', false], [session ? (isStaff ? '/marketplace/admin' : '/marketplace/account') : '/marketplace/login', session ? 'Account' : 'Sign in', 'user', false]].map(([to, label, icon, end]) => (
+        {[['/marketplace', 'Home', 'home', true], ['/marketplace/categories', 'Categories', 'categoryMenu', false], ['/marketplace/cart', 'Cart', 'cart', false], [session ? (isStaff ? '/marketplace/admin' : '/marketplace/account') : '/marketplace/login', session ? 'Account' : 'Sign in', 'user', false]].map(([to, label, icon, end]) => (
           <NavLink key={String(to)} to={String(to)} end={!!end} className={({ isActive }) => `relative flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium ${isActive ? 'text-mred-600' : 'text-gray-500'}`}>
-            <Icon name={String(icon)} className="h-5 w-5" />{label}
+            {icon === 'categoryMenu' ? <span className="grid h-5 place-items-center text-mred-700"><Icon name="categoryMenu" /></span> : <Icon name={String(icon)} className="h-5 w-5" />}{label}
             {icon === 'cart' && count > 0 && <span className="absolute right-[28%] top-1 grid h-4 min-w-[1rem] place-items-center rounded-full bg-mred-600 px-1 text-[10px] text-white">{count}</span>}
           </NavLink>
         ))}

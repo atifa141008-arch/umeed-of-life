@@ -1,4 +1,25 @@
-/* Essential operations workspace */
+/* Match the Marketplace app's bundled typography. */
+@font-face {
+  font-family: 'Umeed Inter';
+  src: url('/mobile/fonts/Inter-400Regular.woff') format('woff');
+  font-weight: 100 550;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Umeed Inter';
+  src: url('/mobile/fonts/Inter-700Bold.woff') format('woff');
+  font-weight: 551 900;
+  font-display: swap;
+}
+.management, .management :is(h1, h2, h3, input, button, select, textarea) {
+  font-family: 'Umeed Inter', Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.management :is(h1, h2, h3) {
+  letter-spacing: -0.025em;
+  font-weight: 700;
+}
+
 .essential:has(.management) {
   padding: 0;
 }
@@ -9,7 +30,7 @@
   display: grid;
   grid-template-columns: 224px minmax(0, 1fr);
   min-height: 100vh;
-  background: #faf7f9;
+  background: #fff9fb;
   color: #322332;
 }
 .management .rail {
@@ -149,8 +170,8 @@
 .metric {
   background: white;
   border: 1px solid var(--desk-line);
-  box-shadow: 0 3px 10px #551f3905;
-  border-radius: 19px;
+  box-shadow: 0 2px 4px #551f3909;
+  border-radius: 16px;
 }
 .overview,
 .work {
@@ -178,36 +199,17 @@
   --tone: #945407;
 }
 .metric.berry {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  background: linear-gradient(125deg, #8e1047, #c71d63);
-  color: white;
-  border-color: transparent;
-  --tint: #ffffff28;
-  --tone: #fff;
-}
-.metric.berry:before,
-.metric.berry:after {
-  content: "";
-  position: absolute;
-  width: 160px;
-  height: 160px;
-  border: 1px solid #ffffff38;
-  border-radius: 50%;
-  z-index: -1;
-  bottom: -94px;
-  right: -57px;
-}
-.metric.berry:after {
-  bottom: -110px;
-  right: -38px;
+  --tint: #ffe7f0;
+  --tone: #a71450;
 }
 .metric > div {
   display: flex;
   align-items: center;
-  gap: 9px;
-  font-weight: 650;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  gap: 5px;
+  color: var(--muted);
+  font-weight: 500;
   font-size: 13px;
 }
 .metric svg {
@@ -220,7 +222,7 @@
 .metric strong {
   display: block;
   font:
-    600 clamp(21px, 1.85vw, 31px)/1.25 Poppins,
+    700 clamp(21px, 1.85vw, 31px)/1.25 'Umeed Inter',
     sans-serif;
   letter-spacing: -0.045em;
   overflow-wrap: anywhere;
@@ -230,9 +232,6 @@
 .overview small {
   font-size: 12px;
   font-weight: 550;
-}
-.berry small {
-  color: #ffe9f0;
 }
 .switch {
   display: flex;
@@ -512,9 +511,7 @@
   .work {
     gap: 13px;
   }
-  .overview .work {
-    grid-row: 1;
-  }
+  .kpis { gap: 12px; }
   .overview h2,
   .management .overview h2 {
     font-size: 16px;
@@ -557,4 +554,23 @@
   .overview .switch button {
     padding: 6px 8px;
   }
+}
+
+.management .deskhead .menu {
+  background: #ffe2ed;
+  border: 0;
+  color: #851040;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  padding: 0;
+}
+.management .deskhead strong { color: #76173d; }
+.management .dock [data-menu-mark] { color: #891343; }
+.management .tools button { border: none; background: transparent; }
+.management .tools button:hover { background: #ffedf4; }
+@media(max-width: 370px) {
+  .management .tools { gap: 0; }
+  .management .deskhead { padding-inline: 10px; gap: 6px; }
+  .management .deskhead small { font-size: 10px; line-height: 1.35; }
 }

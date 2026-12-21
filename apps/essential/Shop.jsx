@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import {
   useStore,
+  categories,
   root,
   home,
   Icon,
@@ -17,6 +18,7 @@ import {
   android,
 } from './shared'
 
+import { CategoryPhoto } from './StoreHeader'
 import { MyApplication, PartnerApplication } from './PartnerApplication'
 
 function Hero({ stocked }) {
@@ -68,15 +70,13 @@ function Hero({ stocked }) {
     </section>
   )
 }
-function Categories({ items }) {
-  const categories = [...new Set(items.map((p) => p.category))]
-  const { shop, category } = useStore()
-  if (!categories.length) return null
+function Categories() {
+  const { shop, category, page } = useStore()
   return (
     <div className="categories">
       {categories.map((c) => (
-        <button key={c} className={category === c ? 'selected' : ''} onClick={() => shop(c)}>
-          <Photo photo={items.find((p) => p.category === c).photo} />
+        <button key={c} aria-pressed={page === 'shop' && category === c} onClick={() => shop(c)}>
+          <CategoryPhoto name={c} />
           {c}
         </button>
       ))}
@@ -112,7 +112,7 @@ function ProductCard({ p }) {
   )
 }
 export function Shop() {
-  const { page, query, search, category, items, shop, go, favorites, resale, staff } = useStore()
+  const { page, query, category, items, shop, go, favorites, resale, staff } = useStore()
   const [sort, sortBy] = useState('Featured')
   const live = items.filter((p) => p.active && p.variants?.length && (!resale || p.wholesale))
   const start = page === 'home',
@@ -135,72 +135,67 @@ export function Shop() {
     )
   return (
     <div className="store stack">
-      {start ? (
-        <>
-          <Hero stocked={live.length > 0} />
-          {live.length > 0 && (
-            <>
-              <div className="row spread">
-                <h2>Shop by category</h2>
-                <button className="text" onClick={() => shop()}>
-                  View all <Icon name="ArrowRight" size={16} />
-                </button>
-              </div>
-              <Categories items={live} />
-            </>
-          )}
-        </>
-      ) : !saved ? (
-        <>
-          <div className="search">
-            <Icon name="Search" />
-            <input
-              id="search"
-              placeholder="Search products and categories"
-              value={query}
-              onChange={(e) => search(e.target.value)}
-            />
-            {(category || query) && <button onClick={() => shop()}>Clear</button>}
-          </div>
-          <Categories items={live} />
-        </>
-      ) : null}
-      <div className="row spread">
-        <h2>{saved ? 'My wishlist' : start ? 'Our collection' : category || 'All products'}</h2>
-        {!saved && !start && live.length > 0 ? (
-          <select aria-label="Sort by" value={sort} onChange={(e) => sortBy(e.target.value)}>
-            <option>Featured</option>
-            <option>Newest</option>
-            <option>Price low to high</option>
-          </select>
-        ) : start && live.length > 0 ? (
-          <button className="text" onClick={() => shop()}>
-            View all <Icon name="ArrowRight" size={16} />
-          </button>
-        ) : null}
-      </div>
-      {list.length ? (
-        <div className="products">
-          {list.slice(0, start ? 8 : undefined).map((p) => (
-            <ProductCard key={p.id} p={p} />
-          ))}
-        </div>
-      ) : (
-        <Empty>
-          {saved
-            ? 'Save your favourites with the heart button.'
-            : live.length
-              ? 'No matching products.'
-              : resale
-                ? 'No dropshipping products are available right now.'
-                : 'No products are available right now.'}
-          {live.length > 0 && (
+      {start && <Hero stocked={live.length > 0} />}
+      {!saved && (
+        <section className="shelf">
+          <div className="row spread">
+            <h2>Categories</h2>
             <button className="text" onClick={() => shop()}>
-              Browse all
+              {!start && (category || query) ? 'Clear filters' : 'Shop all'}{' '}
+              <Icon name="ArrowRight" size={16} />
             </button>
-          )}
-        </Empty>
+          </div>
+          <Categories />
+        </section>
       )}
+      <section className="shelf">
+        <div className="row spread">
+          <h2 aria-live="polite">
+            {saved
+              ? 'My wishlist'
+              : start
+                ? 'All products'
+                : query
+                  ? 'Results for “' + query + '”'
+                  : category || 'All products'}
+          </h2>
+          {!saved && !start && live.length > 0 ? (
+            <select aria-label="Sort by" value={sort} onChange={(e) => sortBy(e.target.value)}>
+              <option>Featured</option>
+              <option>Newest</option>
+              <option>Price low to high</option>
+            </select>
+          ) : start && live.length > 0 ? (
+            <button className="text" onClick={() => shop()}>
+              View all <Icon name="ArrowRight" size={16} />
+            </button>
+          ) : null}
+        </div>
+        {list.length ? (
+          <div className="products">
+            {list.slice(0, start ? 8 : undefined).map((p) => (
+              <ProductCard key={p.id} p={p} />
+            ))}
+          </div>
+        ) : (
+          <Empty>
+            {saved
+              ? 'Save your favourites with the heart button.'
+              : !start && category
+                ? 'No products are available in ' + category + ' right now.'
+                : (!start && query) || live.length
+                  ? 'No matching products.'
+                  : resale
+                    ? 'No dropshipping products are available right now.'
+                    : 'No products are available right now.'}
+            {live.length > 0 && (
+              <button className="text" onClick={() => shop()}>
+                Browse all
+              </button>
+            )}
+          </Empty>
+        )}
+      </section>
       {!staff && (
         <section className="partner">
           <div>

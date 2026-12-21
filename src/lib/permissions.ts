@@ -13,7 +13,7 @@ export const MODULES: ModuleDef[] = [
   { key: 'mp_vendors', label: 'Vendors', group: 'Marketplace', icon: 'store', path: 'vendors', desc: 'Approved stores — suspend or reactivate.' },
   { key: 'mp_products', label: 'Products', group: 'Marketplace', icon: 'package', path: 'products', desc: 'Moderate products before they go live.' },
   { key: 'mp_orders', label: 'Orders', group: 'Marketplace', icon: 'truck', path: 'orders', desc: 'Follow shipments and confirm deliveries.' },
-  { key: 'mp_categories', label: 'Categories', group: 'Marketplace', icon: 'tag', path: 'categories', desc: 'Product categories shown in the marketplace.' },
+  { key: 'mp_categories', label: 'Categories', group: 'Marketplace', icon: 'categoryMenu', path: 'categories', desc: 'Product categories shown in the marketplace.' },
   { key: 'finance', label: 'Finance', group: 'Finance', icon: 'wallet', path: 'finance', desc: 'Vendor balances, settlements, commission and fees.' },
   { key: 'hr', label: 'Employees', group: 'People', icon: 'briefcase', path: 'hr', desc: 'Employee records.' },
   { key: 'users', label: 'Users & roles', group: 'People', icon: 'users', path: 'users', desc: 'See accounts and assign roles.' },

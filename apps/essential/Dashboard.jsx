@@ -1,3 +1,4 @@
+import MenuMark from '../../src/components/MenuMark'
 import React, { useState } from 'react'
 import { useStore, Icon, Photo, money, date, root, jobLabels as roles } from './shared'
 import { overview } from './metrics.mjs'
@@ -44,11 +45,11 @@ export function Management({ children }) {
             aria-label="Management menu"
             aria-expanded={open}
           >
-            <Icon name={open ? 'X' : 'Menu'} />
+            {open ? <Icon name="X" /> : <MenuMark width={32} />}
           </button>
           <div>
-            <strong>Umeed Essential</strong>
             <small>{roles[job]} · Management</small>
+            <strong>Umeed Essential</strong>
           </div>
           <div className="tools">
             <button
@@ -88,9 +89,8 @@ export function Management({ children }) {
         <main>{children}</main>
         <nav className="dock" aria-label="Shortcuts">
           {nav.slice(0, 3)}
-          <button onClick={() => toggle(!open)} aria-expanded={open}>
-            <Icon name="Menu" size={19} />
-            More
+          <button onClick={() => toggle(!open)} aria-expanded={open} aria-label="More sections">
+            <MenuMark width={32} />
           </button>
         </nav>
       </div>
@@ -235,7 +235,7 @@ export function Dashboard() {
     ],
     ['Units sold', units, 'ShoppingBag', 'Settled orders only', 'teal'],
     [
-      'Avg. settled order',
+      'Avg. order value',
       settled ? money(Math.round(sales / settled)) : '—',
       'ChartColumn',
       settled ? 'Including delivery' : 'No settled orders',
