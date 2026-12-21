@@ -25,7 +25,7 @@ export default function Footer() {
           <ul className="mt-4 space-y-2.5">
             {departments.map((d) => (
               <li key={d.slug} className="flex items-center gap-2">
-                <Link to={`/${d.slug}`} className={col}>{d.name}</Link>
+                <Link to={d.storeUrl ?? `/${d.slug}`} reloadDocument={!!d.storeUrl} className={col}>{d.name}</Link>
                 {d.status === 'Now open' && <span className="rounded-full bg-green-500/20 px-2 py-0.5 text-[10px] font-semibold text-green-300">Open</span>}
               </li>
             ))}

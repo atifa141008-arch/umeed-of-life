@@ -18,6 +18,10 @@
       "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
     }
   ],
+  "redirects": [
+    { "source": "/essentials", "destination": "/apps/essential/index.html", "permanent": false },
+    { "source": "/essential", "destination": "/apps/essential/index.html", "permanent": false }
+  ],
   "rewrites": [
     { "source": "/apps/life/:path*", "destination": "/apps/life/index.html" },
     { "source": "/apps/marketplace/:path*", "destination": "/apps/marketplace/index.html" },

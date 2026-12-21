@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { values } from '../data/site'
 import { useSite } from '../context/SiteContext'
 import { SectionHead } from '../components/Section'
-import DepartmentCard from '../components/DepartmentCard'
+import DepartmentList from '../components/DepartmentList'
 import Reveal from '../components/Reveal'
 import CountUp from '../components/CountUp'
 import Icon from '../components/Icon'
@@ -20,7 +20,6 @@ export default function Home() {
   const stats = useImpactStats()
   const { departments, allDepartments, setting } = useSite()
   const market = allDepartments.find((d) => d.slug === 'marketplace')!
-  const others = departments.filter((d) => d.slug !== 'marketplace')
 
   return (
     <>
@@ -74,28 +73,10 @@ export default function Home() {
       <section id="departments" className="py-20">
         <div className="container-x">
           <Reveal><SectionHead kicker="Our Ecosystem" title="Departments built around real needs.">
-            Marketplace is open today. The other departments open one by one, once their workflows and legal requirements are ready.
+            Explore our departments and see what’s open today.
           </SectionHead></Reveal>
 
-          {market.visible && <Reveal className="mt-10">
-            <Link to="/marketplace" className="group relative block overflow-hidden rounded-3xl bg-gradient-to-br from-mred-600 to-mred-800 p-8 text-white shadow-xl md:p-12">
-              <div className="pointer-events-none absolute -right-16 -top-16 h-72 w-72 rounded-full bg-white/10" />
-              <div className="pointer-events-none absolute bottom-[-5rem] right-40 h-56 w-56 rounded-full bg-white/10" />
-              <div className="relative grid items-center gap-8 md:grid-cols-[1.4fr_1fr]">
-                <div>
-                  <span className="inline-flex items-center gap-2 rounded-full bg-white/20 px-3 py-1 text-xs font-semibold"><span className="h-2 w-2 rounded-full bg-green-300" />{market.status}</span>
-                  <h3 className="mt-4 text-3xl font-bold md:text-4xl">{market.name}</h3>
-                  <p className="mt-3 max-w-lg text-peach-100">{market.short}</p>
-                  <span className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-mred-700 transition group-hover:gap-3">Visit Marketplace <Icon name="arrow" className="h-4 w-4" /></span>
-                </div>
-                <div className="hidden justify-self-end rounded-3xl bg-white p-4 shadow-lg md:block"><img src="/images/umeed-marketplace-logo.png" alt="" className="h-40 w-auto" /></div>
-              </div>
-            </Link>
-          </Reveal>}
-
-          <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {others.map((d, i) => <Reveal key={d.slug} delay={i * 90}><DepartmentCard d={d} /></Reveal>)}
-          </div>
+          <DepartmentList departments={departments} />
         </div>
       </section>
 

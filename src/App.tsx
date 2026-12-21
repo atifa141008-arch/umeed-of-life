@@ -130,7 +130,7 @@ export default function App() {
               <Route path="/" element={<Home />} />
               <Route path="/about" element={<About />} />
               <Route path="/departments" element={<Departments />} />
-              {departments.filter((d) => d.slug !== 'marketplace').map((d) => (
+              {departments.filter((d) => d.slug !== 'marketplace' && !d.storeUrl).map((d) => (
                 <Route key={d.slug} path={`/${d.slug}`} element={<DepartmentPage slug={d.slug} />} />
               ))}
               <Route path="/impact" element={<Impact />} />

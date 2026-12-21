@@ -10,6 +10,7 @@ export const navLinks = [
 
 export type Department = {
   slug: string
+  storeUrl?: string
   name: string
   short: string
   description: string
@@ -31,10 +32,11 @@ export const departments: Department[] = [
     planned: ['Browse products from approved vendors', 'Secure checkout and order tracking', 'Vendor dashboard for products, orders and statements'],
   },
   {
-    slug: 'essentials', name: 'Umeed Essentials', icon: 'package', status: 'Coming Soon',
-    short: 'Quality products created and supplied through Umeed of Life for customers and entrepreneurs.',
+    slug: 'essentials', name: 'Umeed Essential', icon: 'package', status: 'Now open',
+    storeUrl: '/apps/essential/index.html',
+    short: 'Explore skincare, makeup and everyday personal care, or join Umeed as a dropshipper.',
     description: 'Umeed-owned products with direct selling, inventory and supplier operations.',
-    badge: 'bg-pink-100 text-pink-800', dot: 'bg-pink-100 text-pink-600', gradient: 'from-pink-50 to-rose-50',
+    badge: 'bg-green-100 text-green-800', dot: 'bg-pink-100 text-pink-600', gradient: 'from-pink-50 to-rose-50',
     planned: ['Umeed-owned product range', 'Supplier and inventory management', 'Direct selling to customers'],
   },
   {
