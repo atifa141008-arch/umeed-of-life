@@ -5,11 +5,17 @@ export const root = '/mobile/essential/',
   home = location.origin + '/essential',
   authReturn = location.origin + '/apps/essential/index.html'
 export const android = navigator.userAgent.includes('EssentialAndroid/1')
+// Use the existing website session only when management sent this tab here.
+export const fromManagement = !android && sessionStorage.getItem('essential-site-session') === '1'
 export const client = createClient(
   import.meta.env.VITE_SUPABASE_URL,
   import.meta.env.VITE_SUPABASE_ANON_KEY,
   {
-    auth: { storageKey: 'essential-v1-session', flowType: 'pkce', detectSessionInUrl: false },
+    auth: {
+      ...(fromManagement ? {} : { storageKey: 'essential-v1-session' }),
+      flowType: 'pkce',
+      detectSessionInUrl: false,
+    },
   },
 )
 export const jobLabels = {

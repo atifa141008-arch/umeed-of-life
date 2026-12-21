@@ -24,6 +24,7 @@ import {
   Context,
   useStore,
   jobLabels,
+  fromManagement,
   android,
   client,
   home,
@@ -82,6 +83,7 @@ function App() {
   const [favorites, setFav] = useState(() => JSON.parse(localStorage.getItem('essential-hearts') || '[]'))
   const loaded = useRef(false),
     lock = useRef(false),
+    lastJob = useRef(null),
     loadId = useRef(0)
   function go(page) {
     warn('')
@@ -131,6 +133,7 @@ function App() {
     setUser(null)
     resell(false)
     clear()
+    sessionStorage.removeItem('essential-after')
     await client.auth.signOut({ scope: 'local' })
     go('login')
     await refresh()
@@ -144,6 +147,18 @@ function App() {
     const next = await rpc('load')
     if (n !== loadId.current) return
     if ((session?.user.id ?? null) !== next.uid) throw Error('Session expired. Please sign in again.')
+    const management = ['ceo', 'head', 'team', 'finance'].includes(next.job)
+    const changed = lastJob.current !== next.job
+    lastJob.current = next.job
+    if (management) next.partner = false
+    if (session && !management && next.accountRole) {
+      if (fromManagement && !['vendor', 'applicant'].includes(next.accountRole)) {
+        sessionStorage.removeItem('essential-site-session')
+        location.replace('/management/login')
+        return
+      }
+      return logout('Login credentials do not match.')
+    }
     if (android && session && next.job === 'customer' && !next.partner)
       return logout('Login credentials do not match.')
     for (const key of listNames) next[key] ??= []
@@ -153,10 +168,16 @@ function App() {
       if (localStorage.getItem('essential-mode') === 'true') clear()
       resell(false)
     }
-    if (first && session && (android || location.hash === '#login' || code)) {
+    // A saved checkout or dropshipper destination must never override staff access.
+    if (session && management && (first || changed)) {
+      sessionStorage.removeItem('essential-after')
+      go('dashboard')
+    } else if (!first && changed && session) {
+      go(next.partner ? 'partner' : 'account')
+    } else if (first && session && (android || location.hash === '#login' || code)) {
       const dest = sessionStorage.getItem('essential-after')
       sessionStorage.removeItem('essential-after')
-      go(dest || (next.job !== 'customer' ? 'dashboard' : next.partner ? 'partner' : 'home'))
+      go(dest || (next.partner ? 'partner' : 'home'))
     }
   }
   async function save(action, body, success = 'Changes saved') {
@@ -194,10 +215,12 @@ function App() {
       if (message) warn(message)
     }
     run(start)
-    const timer = setInterval(() => {
+    const checkAccess = () => {
       if (!document.hidden && loaded.current && !lock.current)
         refresh().catch(() => warn('Connection interrupted. Refresh to check for updates.'))
-    }, 60000)
+    }
+    const timer = setInterval(checkAccess, 60000)
+    document.addEventListener('visibilitychange', checkAccess)
     const {
       data: { subscription },
     } = client.auth.onAuthStateChange((event) => {
@@ -209,6 +232,7 @@ function App() {
     })
     return () => {
       clearInterval(timer)
+      document.removeEventListener('visibilitychange', checkAccess)
       subscription.unsubscribe()
       window.removeEventListener('hashchange', change)
     }
@@ -258,6 +282,7 @@ function App() {
   ]
   let [page, id] = hash.split('/')
   if (android && !user) page = 'login'
+  if (staff && ['partner', 'wallet', 'login'].includes(page)) page = 'dashboard'
   if (
     ['dashboard', 'inventory', 'control', 'people', 'payouts', 'reports'].includes(page) &&
     !tabs.some((t) => t[0] === page && staff)
@@ -469,7 +494,7 @@ function Account() {
           [staff && 'dashboard', 'Open dashboard'],
           [!staff && 'orders', 'My orders'],
           ['saved', 'My wishlist'],
-          ['partner', partner ? 'Dropshipper centre' : 'Become a dropshipper'],
+          [!staff && 'partner', partner ? 'Dropshipper centre' : 'Become a dropshipper'],
           [partner && 'wallet', 'My wallet'],
         ].map(
           ([to, label]) =>

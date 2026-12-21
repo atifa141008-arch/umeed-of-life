@@ -45,6 +45,7 @@ export default function AppGate({ app, children }: { app: AppKey; children: (hom
     if (pathname !== '/login' || search) return <Navigate to="/login" replace />
     return <AppLogin app={app} message={message} clearMessage={() => setMessage('')} />
   }
+  if (role === 'developer') return <>{children('/management/developer')}</>
   if (role === 'vendor') return <>{children('/marketplace/vendor/dashboard')}</>
   if (permissions.loading) return <Spinner />
   const first = market

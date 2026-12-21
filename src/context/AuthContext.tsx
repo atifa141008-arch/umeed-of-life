@@ -61,6 +61,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => { current = false }
   }, [userId, tick])
 
+  // Pick up role changes in open tabs without interrupting unsaved forms.
+  useEffect(() => {
+    if (!userId || !profile?.role) return
+    let active = true
+    const check = async () => {
+      if (document.hidden) return
+      const {data,error} = await supabase.rpc('my_role')
+      if (active && !error && typeof data === 'string' && data !== profile.role) setTick(t => t + 1)
+    }
+    const timer = setInterval(check, 60000)
+    document.addEventListener('visibilitychange', check)
+    return () => { active = false; clearInterval(timer); document.removeEventListener('visibilitychange', check) }
+  }, [userId,profile?.role])
+
   const signIn: AuthState['signIn'] = async (email, password) => {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) return { error: mobileApp && error.code === 'invalid_credentials' ? 'Login credentials do not match.' : error.message, role: null }

@@ -16,6 +16,13 @@ export function PermissionsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!role) { setResolvedRole(null); setLoading(false); setAllowed(new Set()); return }
     if (role === 'ceo' || role === 'co_ceo') { setResolvedRole(role); setLoading(false); setAllowed(new Set(MODULES.map((m) => m.key))); return }
+    // Developer permissions are fixed in has_perm, outside the legacy matrix.
+    if (role === 'developer') {
+      setResolvedRole(role)
+      setAllowed(new Set(DEFAULT_PERMS.developer))
+      setLoading(false)
+      return
+    }
     if (!isSupabaseConfigured || !session) return
     let on = true
     setLoading(true)

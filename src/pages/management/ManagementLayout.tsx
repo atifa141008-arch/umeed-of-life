@@ -2,7 +2,7 @@ import BannerShortcut from '../../mobile/BannerShortcut'
 import { mobileApp } from '../../mobile/config'
 import DownloadApp from '../../mobile/DownloadApp'
 import { Suspense, useCallback, useEffect, useRef, useState, ReactNode } from 'react'
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { usePermissions } from '../../context/PermissionsContext'
 import { supabase } from '../../lib/supabase'
@@ -16,16 +16,17 @@ import { PageSkeleton } from '../../components/ui'
 
 const href = (m: ModuleDef) => (m.path ? `/management/${m.path}` : '/management')
 
-function usePending() {
+function usePending(enabled: boolean) {
   const [c, setC] = useState<Record<string, number | null>>({})
   const load = useCallback(() => { supabase.rpc('pending_counts').then(({ data, error }) => { if (!error && data) setC(data as any) }) }, [])
   useEffect(() => {
+    if (!enabled) { setC({}); return }
     load()
     const t = setInterval(load, 60000)
     const v = () => document.visibilityState === 'visible' && load()
     document.addEventListener('visibilitychange', v)
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', v) }
-  }, [load])
+  }, [load, enabled])
   return c
 }
 const BADGE: Record<string, string> = { messages: 'messages', mp_applications: 'applications', mp_products: 'products', mp_orders: 'orders' }
@@ -120,7 +121,7 @@ export default function ManagementLayout() {
   const { profile, session, role, signOut } = useAuth()
   const { can } = usePermissions()
   const { pathname } = useLocation()
-  const counts = usePending()
+  const counts = usePending(role !== 'developer')
   const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('umeed_sb') === '1' } catch { return false } })
   const [mobile, setMobile] = useState(false)
   const [palette, setPalette] = useState(false)
@@ -131,6 +132,9 @@ export default function ManagementLayout() {
   useOutside(bellRef, () => setBell(false)); useOutside(menuRef, () => setMenu(false))
 
   const mods = MODULES.filter((m) => can(m.key))
+  if (role === 'developer') {
+    mods.unshift({key:'developer', path:'developer', group:'', label:'Developer dashboard', icon:'chart', desc:'Website tools and messaging settings.'})
+  }
   if (role === 'ceo' || (role === 'finance_manager' && can('finance'))) {
     const i = mods.findIndex(m => m.key === 'finance')
     mods.splice(i < 0 ? mods.length : i+1, 0, {key:'payment_review', path:'payments', group:'Finance', label:'Marketplace payments', icon:'wallet', desc:'Check transfer receipts and payment accounts.'})
@@ -148,6 +152,7 @@ export default function ManagementLayout() {
     return () => window.removeEventListener('keydown', k)
   }, [])
 
+  if (role === 'developer' && /^\/management\/?$/.test(pathname)) return <Navigate to="/management/developer" replace />
   const alerts = [
     ['messages', 'New messages', 'messages'], ['applications', 'Vendor applications to review', 'applications'],
     ['products', 'Products waiting for review', 'products'], ['orders', 'New vendor orders', 'orders'],

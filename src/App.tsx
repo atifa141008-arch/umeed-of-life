@@ -73,6 +73,7 @@ const V_LOGIN = '/marketplace/vendor/login'
 // Share the guarded dashboard routes between the website and installed apps.
 const centralDashboard = (
   <Route path="/management" element={<RequireRole roles={CENTRAL_ROLES} loginPath="/management/login"><ManagementLayout /></RequireRole>}>
+    <Route path="developer" element={<RequireRole roles={['developer']} loginPath="/management/login"><PAGES.developer /></RequireRole>} />
     <Route path="payments" element={<RequireRole roles={['ceo','finance_manager']} loginPath="/management/login"><Payments/></RequireRole>} />
     {MODULES.map((m) => {
       const Page = PAGES[m.key]

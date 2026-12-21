@@ -1,6 +1,8 @@
 import { Navigate, useLocation } from 'react-router-dom'
 import { ReactNode } from 'react'
 import { useAuth } from '../context/AuthContext'
+import { CENTRAL_ROLES, ESSENTIAL_ROLES, MARKET_STAFF_ROLES } from '../lib/format'
+import { mobileApp } from '../mobile/config'
 import { Spinner } from './ui'
 
 /** Only lets the listed roles in. Everyone else is sent to the right login page. */
@@ -9,6 +11,12 @@ export default function RequireRole({ roles, loginPath, children }: { roles: str
   const loc = useLocation()
   if (loading) return <Spinner />
   if (!session) return <Navigate to={loginPath} replace state={{ from: loc.pathname }} />
+  // Re-evaluate the dashboard if management changed this account in an open tab.
+  if (!mobileApp && role && !roles.includes(role) && (roles === CENTRAL_ROLES || roles === MARKET_STAFF_ROLES)) {
+    if (ESSENTIAL_ROLES.includes(role)) return <Navigate to="/management/login" replace />
+    if (CENTRAL_ROLES.includes(role)) return <Navigate to="/management" replace />
+    if (MARKET_STAFF_ROLES.includes(role)) return <Navigate to="/marketplace/admin" replace />
+  }
   if (!role || !roles.includes(role))
     return (
       <div className="mx-auto max-w-md px-5 py-24 text-center">

@@ -20,7 +20,7 @@ import {
 import { MyApplication, PartnerApplication } from './PartnerApplication'
 
 function Hero({ stocked }) {
-  const { banners, shop, go } = useStore(),
+  const { banners, shop, go, staff } = useStore(),
     [idx, set] = useState(0)
   const slides = banners.filter((b) => b.active)
   const b = slides[idx % slides.length]
@@ -46,8 +46,11 @@ function Hero({ stocked }) {
           )}
         </h1>
         {!b && <p>Beauty essentials for your daily ritual.</p>}
-        <button className="primary" onClick={() => (stocked ? shop(b?.category || '') : go('partner'))}>
-          {stocked ? 'Explore collection' : 'Become a partner'} <Icon name="ArrowRight" size={17} />
+        <button
+          className="primary"
+          onClick={() => (stocked || staff ? shop(b?.category || '') : go('partner'))}
+        >
+          {stocked || staff ? 'Explore collection' : 'Become a partner'} <Icon name="ArrowRight" size={17} />
         </button>
       </div>
       {slides.length > 1 && (
@@ -109,7 +112,7 @@ function ProductCard({ p }) {
   )
 }
 export function Shop() {
-  const { page, query, search, category, items, shop, go, favorites, resale } = useStore()
+  const { page, query, search, category, items, shop, go, favorites, resale, staff } = useStore()
   const [sort, sortBy] = useState('Featured')
   const live = items.filter((p) => p.active && p.variants?.length && (!resale || p.wholesale))
   const start = page === 'home',
@@ -198,16 +201,18 @@ export function Shop() {
           )}
         </Empty>
       )}
-      <section className="partner">
-        <div>
-          <small>Essential partners</small>
-          <h2>Sell with Umeed</h2>
-          <p>Choose your price. We pack and ship to your customers.</p>
-        </div>
-        <button className="outline" onClick={() => go('partner')}>
-          Dropshipper centre <Icon name="ArrowRight" size={16} />
-        </button>
-      </section>
+      {!staff && (
+        <section className="partner">
+          <div>
+            <small>Essential partners</small>
+            <h2>Sell with Umeed</h2>
+            <p>Choose your price. We pack and ship to your customers.</p>
+          </div>
+          <button className="outline" onClick={() => go('partner')}>
+            Dropshipper centre <Icon name="ArrowRight" size={16} />
+          </button>
+        </section>
+      )}
     </div>
   )
 }

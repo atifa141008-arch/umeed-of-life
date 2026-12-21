@@ -5,6 +5,7 @@ import Icon from '../../components/Icon'
 
 // Dashboard pages are loaded on demand so the public website stays light.
 export const PAGES: Record<string, ComponentType> = {
+  developer: lazy(() => import('./Developer')),
   overview: lazy(() => import('./Overview')),
   messages: lazy(() => import('./Messages')),
   content: lazy(() => import('./SiteSettings')),

@@ -1,6 +1,7 @@
 import { FormEvent, useState } from 'react'
 import { supabase } from '../../lib/supabase'
-import { Row } from '../../lib/format'
+import { DEPARTMENTS, POSITIONS } from './roles'
+import { Row, ROLE_LABELS } from '../../lib/format'
 import { Empty, ErrorNote, StatusBadge, useRows } from '../../components/ui'
 import Registrations from './Registrations'
 
@@ -26,10 +27,15 @@ function EmployeesTab() {
         <input name="full_name" required placeholder="Full name" className="input" />
         <input name="email" type="email" placeholder="Email" className="input" />
         <input name="phone" placeholder="Phone" className="input" />
-        <select name="department" className="input">
-          <option>Central</option><option>Marketplace</option><option>Essentials</option><option>Care</option><option>WorkHub</option><option>Global</option>
+        <select name="department" aria-label="Department" className="input" onChange={e => {
+          const position = e.target.form?.elements.namedItem('position') as HTMLInputElement
+          if (e.target.value === 'Developer') position.value='Developer'
+          else if (position.value === 'Developer') position.value=''
+        }}>
+          {DEPARTMENTS.map(d => <option key={d}>{d}</option>)}
         </select>
-        <input name="position" placeholder="Position" className="input" />
+        <input name="position" list="employee-positions" placeholder="Position" className="input" />
+        <datalist id="employee-positions">{POSITIONS.map(r => <option key={r} value={ROLE_LABELS[r]} />)}</datalist>
         <label className="block text-xs text-gray-500">Joined on<input name="joined_on" type="date" className="input mt-1" /></label>
         {err && <ErrorNote>{err}</ErrorNote>}
         <button className="btn-primary">Add employee</button>

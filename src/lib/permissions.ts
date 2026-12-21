@@ -28,6 +28,7 @@ export const MATRIX_ROLES = ['central_admin', 'finance_manager', 'hr_manager', '
 
 // Used until supabase/dashboard.sql has been run. Matches the defaults that file seeds.
 export const DEFAULT_PERMS: Record<string, string[]> = {
+  developer: ['content', 'departments', 'news', 'impact', 'banners'],
   central_admin: ['overview', 'messages', 'impact', 'news', 'content', 'departments', 'banners'],
   finance_manager: ['overview', 'finance'],
   hr_manager: ['overview', 'hr'],

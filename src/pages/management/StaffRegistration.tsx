@@ -1,6 +1,7 @@
 import { ChangeEvent, FormEvent, ReactNode, useEffect, useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
-import { Row } from '../../lib/format'
+import { DEPARTMENTS, POSITIONS } from './roles'
+import { Row, ROLE_LABELS } from '../../lib/format'
 import Icon from '../../components/Icon'
 
 /**
@@ -11,7 +12,6 @@ import Icon from '../../components/Icon'
 
 const STEPS = ['Account', 'Personal', 'Contact', 'Work', 'Background', 'Review']
 const PROVINCES = ['Punjab', 'Sindh', 'Khyber Pakhtunkhwa', 'Balochistan', 'Islamabad Capital Territory', 'Gilgit-Baltistan', 'Azad Jammu & Kashmir']
-const DEPARTMENTS = ['Central', 'Marketplace', 'Essential', 'Care', 'WorkHub', 'Global']
 const EMPLOYMENT = ['Full-time', 'Part-time', 'Contract', 'Internship', 'Volunteer']
 const QUALIFICATIONS = ['Matric', 'Intermediate', 'Diploma / Certificate', "Bachelor's degree", "Master's degree", 'MPhil / PhD', 'Other']
 const EXPERIENCE = ['Fresher', 'Less than 1 year', '1–3 years', '3–5 years', '5–10 years', 'More than 10 years']
@@ -157,8 +157,8 @@ export default function StaffRegistration() {
               {step === 3 && (
                 <form onSubmit={next} className="space-y-4">
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <L t="Department" req><select {...f('department')} required className="input"><option value="">Select</option>{DEPARTMENTS.map((d) => <option key={d}>{d}</option>)}</select></L>
-                    <L t="Position you are applying for" req hint="Management will confirm your final role"><input {...f('position')} required placeholder="e.g. Accountant" className="input" /></L>
+                    <L t="Department" req><select {...f('department')} onChange={e => setForm({...form,department:e.target.value,position:e.target.value==='Developer'?'Developer':form.position==='Developer'?'':form.position})} required className="input"><option value="">Select</option>{DEPARTMENTS.map((d) => <option key={d}>{d}</option>)}</select></L>
+                    <L t="Position you are applying for" req hint="Management will confirm your final role"><input {...f('position')} list="positions" required placeholder="e.g. Developer" className="input" /><datalist id="positions">{POSITIONS.map(r => <option key={r} value={ROLE_LABELS[r]} />)}</datalist></L>
                     <L t="Employment type" req><select {...f('employment_type')} required className="input"><option value="">Select</option>{EMPLOYMENT.map((d) => <option key={d}>{d}</option>)}</select></L>
                     <L t="Available to join from"><input {...f('joining_date')} type="date" className="input" /></L>
                     <L t="Expected salary (PKR / month)" hint="Optional"><input {...f('expected_salary')} inputMode="numeric" className="input" /></L>
