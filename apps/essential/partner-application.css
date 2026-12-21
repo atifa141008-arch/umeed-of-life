@@ -1,0 +1,152 @@
+.application {
+  scroll-margin-top: 15px;
+}
+.application > .row:first-child small {
+  color: var(--pink);
+  font-size: 12px;
+}
+.application ol {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.application li {
+  padding: 8px 0;
+  text-align: center;
+  font-size: clamp(11px, 2.8vw, 14px);
+  font-weight: 650;
+  border-top: 4px solid var(--line);
+  color: var(--muted);
+}
+.application li.done {
+  border-color: var(--pink);
+  color: var(--pink);
+}
+.application h2:focus {
+  outline: none;
+}
+.application input[readonly] {
+  background: #faf5f7;
+  color: #71545f;
+}
+.application .grid > .stack {
+  align-self: center;
+}
+.application .check {
+  font-weight: 550;
+  align-items: start;
+  line-height: 1.55;
+}
+.application .check input {
+  flex: none;
+  margin-top: 1px;
+}
+.application fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.application legend {
+  font-weight: 650;
+  padding: 0 0 10px;
+}
+.application .choices {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.choices label {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 13px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  font-size: 13px;
+}
+.choices label:has(:checked) {
+  color: var(--pink);
+  background: var(--rose);
+  border-color: #d96091;
+}
+.application .primary {
+  margin-left: auto;
+}
+.application [role='alert'] {
+  color: #9f1239;
+  font-weight: 650;
+}
+.application-summary section {
+  margin: 12px 0;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  padding: 15px;
+  background: #fffbfd;
+}
+.application-summary h3 {
+  font-size: 16px;
+}
+.application-summary dl {
+  margin: 4px 0 0;
+}
+.application-summary dl div {
+  border-top: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: 35% minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.application-summary dl div:first-child {
+  border: 0;
+}
+.application-summary dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+.application-summary dd {
+  font-weight: 600;
+  margin: 0;
+  white-space: pre-line;
+}
+.review-card summary {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+}
+.review-card summary::-webkit-details-marker {
+  display: none;
+}
+.review-card summary small:last-child {
+  color: var(--pink);
+}
+.review-card .stack {
+  margin-top: 16px;
+}
+@media (max-width: 540px) {
+  .application-summary dl div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .application input,
+  .application select,
+  .application textarea {
+    font-size: 16px;
+  }
+  .application .row {
+    gap: 8px;
+  }
+  .application .row:first-child small {
+    font-size: 11px;
+  }
+  .application .primary,
+  .application .outline {
+    padding: 11px 13px;
+  }
+}

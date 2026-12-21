@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { PGlite } from '@electric-sql/pglite'
 const db = new PGlite()
 await db.exec(`create role anon; create role authenticated; create schema auth; create schema storage; create table storage.buckets(id text,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);create table storage.objects(bucket_id text,name text);
+create table auth.users(id uuid primary key,email text);
 create table public.profiles(id uuid, role text,email text,full_name text);
 create function auth.uid() returns uuid language sql as $$ select nullif(current_setting('test.uid',true),'')::uuid $$;
 create function public.my_role() returns text language sql as $$ select role from public.profiles where id=auth.uid() $$;
@@ -16,9 +17,21 @@ await db.exec(
     ) +
     ';commit;',
 )
+await db.exec(
+  'begin;' +
+    fs.readFileSync(
+      new URL(
+        '../../../supabase/migrations/20261221053000_essential_partner_applications.sql',
+        import.meta.url,
+      ),
+      'utf8',
+    ) +
+    ';commit;',
+)
 const ids = {}
 for (const role of ['ceo', 'head', 'team', 'finance_manager', 'buyer', 'seller']) {
   ids[role] = randomUUID()
+  await db.query('insert into auth.users values($1,$2)', [ids[role], role + '@test.dev'])
   await db.query('insert into profiles values($1,$2,$3,$2)', [ids[role], role, role + '@test.dev'])
 }
 export async function call(role, action = 'load', payload = {}) {
@@ -57,8 +70,78 @@ const purchase = {
   subtotal: 800,
 }
 await assert.rejects(call('seller', 'checkout', purchase))
-await call('seller', 'apply', { name: 'Test', city: 'Test', channel: 'Website', phone: '03000000000' })
+const details = {
+  name: 'Test seller',
+  phone: '+92 300 0000000',
+  whatsapp: '03000000000',
+  city: 'Hyderabad',
+  province: 'Sindh',
+  area: 'Market road',
+  store: 'Test shop',
+  channel: 'Website',
+  businessType: 'Individual',
+  profile: 'https://example.com',
+  experience: '1 to 3 years',
+  volume: '11 to 50',
+  interests: ['Skincare', 'Haircare'],
+  audience: 'Local clients',
+  plan: 'Share products with customers and confirm each order.',
+  consent: true,
+}
+await assert.rejects(call('guest', 'apply', details))
+await assert.rejects(
+  call('seller', 'apply', { name: 'Test', city: 'Test', channel: 'Website', phone: '03000000000' }),
+)
+for (const patch of [
+  { whatsapp: '123' },
+  { consent: false },
+  { plan: ' '.repeat(50) },
+  { volume: '' },
+  { interests: [] },
+  { interests: ['invalid'] },
+  { interests: ['Makeup', 'Makeup'] },
+  { profile: '' },
+  { profile: 'javascript:alert(1)' },
+  { channel: 'invalid' },
+  { store: ' ' },
+  { province: '' },
+  { name: {} },
+  { phone: '02100000000' },
+]) {
+  await assert.rejects(call('seller', 'apply', { ...details, ...patch }))
+}
+await assert.rejects(db.query("select essential_store.act_core('apply','{}'::jsonb)"), /permission denied/)
+await call('seller', 'apply', {
+  ...details,
+  email: 'wrong@example.com',
+  status: 'approved',
+  uid: ids.buyer,
+  unexpected: 'ignore',
+})
+const first = (await call('seller')).partners[0]
+assert.equal(first.application.email, 'seller@test.dev')
+assert.equal(first.application.unexpected, undefined)
+assert.equal(first.status, 'pending')
+assert.equal(first.phone, '03000000000')
+assert.ok(first.submitted_at)
+for (const user of ['guest', 'team', 'buyer', 'finance_manager'])
+  assert.equal((await call(user)).partners, null)
+for (const user of ['ceo', 'head'])
+  assert.deepEqual((await call(user)).partners[0].application, first.application)
+await assert.rejects(call('seller', 'apply', details))
+await assert.rejects(call('team', 'verify', { id: ids.seller, status: 'approved' }))
+await call('head', 'verify', { id: ids.seller, status: 'rejected', reference: 'Update store' })
+assert.equal((await call('seller')).partners[0].note, 'Update store')
+await call('seller', 'apply', { ...details, store: 'New store', profile: '', channel: 'WhatsApp' })
+const second = (await call('head')).partners[0]
+assert.equal(second.application.store, 'New store')
+assert.equal(second.note, null)
+assert.equal(second.status, 'pending')
 await call('head', 'verify', { id: ids.seller, status: 'approved' })
+await assert.rejects(call('seller', 'apply', details))
+console.log(
+  'Application validation, email binding, reviewer access, duplicate protection and resubmission passed',
+)
 const { id } = await call('seller', 'checkout', purchase)
 assert.equal((await call('seller', 'checkout', purchase)).id, id)
 assert.equal((await call('buyer')).orders, null)

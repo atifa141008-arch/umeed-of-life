@@ -18,6 +18,7 @@ import {
   android,
 } from './shared'
 
+import { PartnerReviews } from './PartnerApplication'
 import { paid, dayKey } from './metrics.mjs'
 
 function Numbers({ rows }) {
@@ -331,7 +332,7 @@ export function Control() {
   )
 }
 export function People() {
-  const { team, partners, save, job, run } = useStore()
+  const { team, save, job, run } = useStore()
   return (
     <Page title="People">
       {job === 'ceo' && (
@@ -353,26 +354,7 @@ export function People() {
           </Form>
         </div>
       )}
-      <h2>Dropshippers</h2>
-      {!partners.length && <Empty>No applications yet</Empty>}
-      {partners.map((p) => (
-        <div className="card stack" key={p.uid + p.status}>
-          <Status>{p.status}</Status>
-          <strong>{p.name}</strong>
-          <p>
-            {p.phone} · {p.city} · {p.channel}
-          </p>
-          <p>{p.note}</p>
-          <Form button="Save decision" onSave={(d) => save('verify', { id: p.uid, ...d })}>
-            <Field
-              name="status"
-              label="Decision"
-              options={p.status === 'approved' ? ['suspended'] : ['approved', 'rejected']}
-            />
-            <Field name="reference" label="Message to applicant" optional />
-          </Form>
-        </div>
-      ))}
+      <PartnerReviews />
     </Page>
   )
 }

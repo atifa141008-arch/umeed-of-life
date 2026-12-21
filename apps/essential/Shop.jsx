@@ -17,6 +17,8 @@ import {
   android,
 } from './shared'
 
+import { MyApplication, PartnerApplication } from './PartnerApplication'
+
 function Hero({ stocked }) {
   const { banners, shop, go } = useStore(),
     [idx, set] = useState(0)
@@ -497,11 +499,12 @@ export function Bag() {
   )
 }
 export function Partner() {
-  const { user, partners, partner, settings, resale, resell, go, shop, save, clear, requireLogin, items } =
+  const { user, partners, partner, settings, resale, resell, go, shop, clear, requireLogin, items } =
     useStore()
   const mine = partners.find((p) => p.mine)
   return (
     <Page title="Dropshipper centre" sub="Essential partners">
+      {mine && <MyApplication partner={mine} />}
       {partner ? (
         <>
           <div className="card stack">
@@ -591,29 +594,12 @@ export function Partner() {
               </p>
             </div>
           </div>
-          {mine && (
-            <div className="card">
-              <Status>{mine.status}</Status>
-              <p>{mine.note || 'Your application is under review.'}</p>
-            </div>
-          )}
           {!user ? (
             <button className="primary" onClick={() => requireLogin('partner')}>
               Sign in to apply
             </button>
           ) : (
-            (!mine || mine.status === 'rejected') && (
-              <Form
-                className="card"
-                button="Submit application"
-                onSave={(d) => save('apply', d, 'Application submitted')}
-              >
-                <Field name="name" label="Full name" />
-                <Field name="phone" label="Phone" />
-                <Field name="city" label="City" />
-                <Field name="channel" label="Store or social channel" />
-              </Form>
-            )
+            (!mine || mine.status === 'rejected') && <PartnerApplication key={user.id} previous={mine} />
           )}
         </>
       )}
