@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import {
   useStore,
+  jobLabels,
   Icon,
   Field,
   Form,
@@ -341,7 +342,7 @@ export function People() {
           {team.map((t) => (
             <div className="line" key={t.uid}>
               <p>
-                {t.email} · {t.job}
+                {t.email} · {jobLabels[t.job]}
               </p>
               <button onClick={() => run(() => save('staff', { email: t.email, job: 'remove' }))}>
                 Remove
@@ -350,7 +351,15 @@ export function People() {
           ))}
           <Form button="Assign role" onSave={(d) => save('staff', d)}>
             <Field name="email" label="Registered account email" type="email" />
-            <Field name="job" label="Essential access" options={['team', 'head', 'finance']} />
+            <label>
+              Essential access
+              <select name="job" required defaultValue="">
+                <option value="">Choose a role</option>
+                {['team', 'head', 'finance'].map((k) => (
+                  <option key={k} value={k}>{jobLabels[k]}</option>
+                ))}
+              </select>
+            </label>
           </Form>
         </div>
       )}

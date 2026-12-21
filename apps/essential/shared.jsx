@@ -12,6 +12,13 @@ export const client = createClient(
     auth: { storageKey: 'essential-v1-session', flowType: 'pkce', detectSessionInUrl: false },
   },
 )
+export const jobLabels = {
+  ceo: 'Executive',
+  head: 'Essential Head',
+  team: 'Essential Staff',
+  finance: 'Essential Finance',
+  customer: 'Customer',
+}
 export const categories = ['Skincare', 'Makeup', 'Fragrance', 'Haircare', 'Body care', 'Tools', 'Accessories']
 export const money = (n) => 'Rs. ' + Number(n || 0).toLocaleString('en-PK')
 export const date = (d) =>

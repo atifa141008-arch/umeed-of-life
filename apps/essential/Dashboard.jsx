@@ -1,9 +1,8 @@
 import React, { useState } from 'react'
-import { useStore, Icon, Photo, money, date, root } from './shared'
+import { useStore, Icon, Photo, money, date, root, jobLabels as roles } from './shared'
 import { overview } from './metrics.mjs'
 import './dashboard.css'
 
-const roles = { ceo: 'Executive', head: 'Essential head', team: 'Operations', finance: 'Finance' }
 export function Management({ children }) {
   const { tabs, page, go, job, user, syncedAt, busy, run, refresh } = useStore()
   const [open, toggle] = useState(false)

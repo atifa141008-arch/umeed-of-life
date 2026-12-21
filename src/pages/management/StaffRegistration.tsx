@@ -11,7 +11,7 @@ import Icon from '../../components/Icon'
 
 const STEPS = ['Account', 'Personal', 'Contact', 'Work', 'Background', 'Review']
 const PROVINCES = ['Punjab', 'Sindh', 'Khyber Pakhtunkhwa', 'Balochistan', 'Islamabad Capital Territory', 'Gilgit-Baltistan', 'Azad Jammu & Kashmir']
-const DEPARTMENTS = ['Central', 'Marketplace', 'Essentials', 'Care', 'WorkHub', 'Global']
+const DEPARTMENTS = ['Central', 'Marketplace', 'Essential', 'Care', 'WorkHub', 'Global']
 const EMPLOYMENT = ['Full-time', 'Part-time', 'Contract', 'Internship', 'Volunteer']
 const QUALIFICATIONS = ['Matric', 'Intermediate', 'Diploma / Certificate', "Bachelor's degree", "Master's degree", 'MPhil / PhD', 'Other']
 const EXPERIENCE = ['Fresher', 'Less than 1 year', '1–3 years', '3–5 years', '5–10 years', 'More than 10 years']

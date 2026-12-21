@@ -7,8 +7,10 @@ await db.exec(`create role anon; create role authenticated; create schema auth; 
 create table auth.users(id uuid primary key,email text);
 create table public.profiles(id uuid, role text,email text,full_name text);
 create function auth.uid() returns uuid language sql as $$ select nullif(current_setting('test.uid',true),'')::uuid $$;
-create function public.my_role() returns text language sql as $$ select role from public.profiles where id=auth.uid() $$;
-create function public.has_perm(text) returns boolean language sql as $$ select true $$;`)
+create function public.my_role() returns text language sql stable security definer set search_path=public as $$ select role from public.profiles where id=auth.uid() $$;
+create table public.staff_registrations(id uuid primary key,user_id uuid,status text,assigned_role text,review_note text,reviewed_by uuid,reviewed_at timestamptz);
+create table public.audit_logs(actor uuid,action text,entity text,details jsonb);
+create function public.has_perm(text) returns boolean language sql as $$ select public.my_role() in ('ceo','co_ceo','it_manager','finance_manager') $$;`)
 await db.exec(
   'begin;' +
     fs.readFileSync(
@@ -28,19 +30,97 @@ await db.exec(
     ) +
     ';commit;',
 )
+await db.exec(
+  'begin;' +
+    fs.readFileSync(
+      new URL('../../../supabase/migrations/20261221060000_essential_management_roles.sql', import.meta.url),
+      'utf8',
+    ) +
+    ';commit;',
+)
 const ids = {}
-for (const role of ['ceo', 'head', 'team', 'finance_manager', 'buyer', 'seller']) {
+for (const role of [
+  'ceo',
+  'co_ceo',
+  'head',
+  'team',
+  'it_manager',
+  'finance_manager',
+  'buyer',
+  'seller',
+  'marketplace_staff',
+  'customer',
+  'vendor',
+]) {
   ids[role] = randomUUID()
   await db.query('insert into auth.users values($1,$2)', [ids[role], role + '@test.dev'])
   await db.query('insert into profiles values($1,$2,$3,$2)', [ids[role], role, role + '@test.dev'])
 }
-export async function call(role, action = 'load', payload = {}) {
+async function asRole(role) {
   await db.exec(
     "reset role;set test.uid='" + (ids[role] || '') + "';set role " + (ids[role] ? 'authenticated' : 'anon'),
   )
+}
+export async function call(role, action = 'load', payload = {}) {
+  await asRole(role)
   return (await db.query('select public.essential_shop($1,$2) as result', [action, JSON.stringify(payload)]))
     .rows[0].result
 }
+const registration = randomUUID()
+await db.query('insert into staff_registrations (id,user_id,status) values ($1,$2,$3)', [
+  registration,
+  ids.customer,
+  'new',
+])
+async function assign(actor, user, role, expected = 'none', reg = null) {
+  await asRole(actor)
+  await db.query('select public.set_essential_role($1,$2,$3,$4,$5)', [
+    ids[user],
+    role,
+    expected,
+    reg,
+    'Checked',
+  ])
+}
+async function assignments(actor, user) {
+  await asRole(actor)
+  return (await db.query('select public.essential_team_roles(array[$1::uuid]) as roles', [ids[user]])).rows[0]
+    .roles
+}
+for (const r of ['guest', 'customer', 'it_manager', 'marketplace_staff', 'finance_manager'])
+  await assert.rejects(assign(r, 'buyer', 'essential_head'))
+await assert.rejects(assignments('customer', 'buyer'))
+await assert.rejects(assign('ceo', 'ceo', 'essential_head'))
+await assert.rejects(assign('ceo', 'vendor', 'essential_staff'))
+await assert.rejects(assign('ceo', 'buyer', 'ceo'))
+await assert.rejects(assign('ceo', 'buyer', 'essential_staff', 'none', registration))
+assert.deepEqual(await assignments('ceo', 'buyer'), {})
+await assign('ceo', 'customer', 'essential_staff', 'none', registration)
+assert.equal((await call('customer')).job, 'team')
+await assert.rejects(call('customer', 'settings', { delivery: 10 }))
+assert.equal((await assignments('ceo', 'customer'))[ids.customer], 'essential_staff')
+await db.exec('reset role')
+const decision = (await db.query('select * from staff_registrations')).rows[0]
+assert.equal(decision.assigned_role, 'essential_staff')
+assert.equal(decision.status, 'assigned')
+assert.equal(decision.reviewed_by, ids.ceo)
+await assert.rejects(assign('ceo', 'customer', 'essential_head', 'none'))
+await assign('co_ceo', 'customer', 'essential_head', 'essential_staff')
+assert.equal((await call('customer')).job, 'head')
+await call('customer', 'settings', { delivery: 15, pickup: 'Test' })
+await assert.rejects(assign('customer', 'buyer', 'essential_staff'))
+await assign('ceo', 'customer', 'none', 'essential_head')
+assert.equal((await call('customer')).job, 'customer')
+await assign('ceo', 'marketplace_staff', 'essential_finance')
+assert.equal((await call('marketplace_staff')).job, 'finance')
+assert.equal((await db.query('select public.my_role() as role')).rows[0].role, 'marketplace_staff')
+await call('ceo', 'staff', { email: 'marketplace_staff@test.dev', job: 'remove' })
+assert.deepEqual(await assignments('ceo', 'marketplace_staff'), {})
+await db.exec('reset role')
+assert.equal((await db.query('select count(*)::int as n from audit_logs')).rows[0].n, 4)
+console.log(
+  'Essential roles, review, permissions, revocation, audit and independent Marketplace access passed',
+)
 for (const job of ['team', 'head']) await call('ceo', 'staff', { email: job + '@test.dev', job })
 await call('head', 'settings', { pickup: 'Warehouse 1', delivery: 200, instructions: 'Test transfer' })
 await call('head', 'item', {

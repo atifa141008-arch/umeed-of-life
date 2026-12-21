@@ -23,6 +23,7 @@ import { createRoot } from 'react-dom/client'
 import {
   Context,
   useStore,
+  jobLabels,
   android,
   client,
   home,
@@ -455,7 +456,7 @@ function Login() {
 function Account() {
   const { user, go, job, staff, partner, logout, run } = useStore()
   return (
-    <Page title="My account" sub={user ? job : 'Welcome'}>
+    <Page title="My account" sub={user ? jobLabels[job] : 'Welcome'}>
       <div className="card stack">
         {user ? (
           <strong>{user.email}</strong>
