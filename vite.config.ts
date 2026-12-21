@@ -3,10 +3,13 @@ import react from '@vitejs/plugin-react'
 
 // Serve the same manifest and Apple touch icon on deep links as at app launch.
 const appEntry: Connect.NextHandleFunction = (req, res, next) => {
-  if (req.url && /^\/essentials?\/?(?:\?|$)/.test(req.url)) {
-    res.writeHead(307, { Location: req.url.replace(/^[^?]+/, '/apps/essential/index.html') })
+  if (req.url && /^\/essentials\/?(?:\?|$)/.test(req.url)) {
+    res.writeHead(307, { Location: req.url.replace(/^[^?]+/, '/essential') })
     res.end()
     return
+  }
+  if (req.url && /^\/essential\/?(?:\?|$)/.test(req.url)) {
+    req.url = req.url.replace(/^[^?]+/, '/apps/essential/index.html')
   }
   const key = req.url?.match(/^\/apps\/(life|marketplace)(?:[/?]|$)/)?.[1]
   if (key && req.headers.accept?.includes('text/html')) req.url = '/apps/' + key + '/index.html'

@@ -18,11 +18,8 @@ import {
   android,
 } from './shared'
 
-const paid = (o) => o.status === 'delivered' && o.verified
-const low = (items) =>
-  items
-    .filter((p) => p.active)
-    .flatMap((p) => p.variants.filter((v) => v.stock < 6).map((v) => ({ ...v, name: p.name })))
+import { paid, dayKey } from './metrics.mjs'
+
 function Numbers({ rows }) {
   return (
     <div className="numbers">
@@ -38,109 +35,49 @@ function Numbers({ rows }) {
     </div>
   )
 }
-export function Dashboard() {
-  const { job, user, items, orders, partners, payouts, go, tabs, ops, boss } = useStore()
-  return (
-    <Page
-      title="Overview"
-      sub={'Essential · ' + job}
-      right={
-        <button className="outline" onClick={() => go('account')}>
-          <Icon name="UserRound" />
-          Account
-        </button>
-      }
-    >
-      <div className="partner">
-        <div>
-          <small>Umeed Essential</small>
-          <h2>{user.email}</h2>
-          <p>
-            {orders.filter((o) => o.status === 'new').length} new orders ·{' '}
-            {partners.filter((p) => p.status === 'pending').length} pending applications
-          </p>
-        </div>
-        <button className="primary" onClick={() => go('orders')}>
-          View orders <Icon name="ArrowRight" />
-        </button>
-      </div>
-      <Numbers
-        rows={[
-          ['Orders', orders.length, 'Package'],
-          ['Collected', money(sum(orders.filter(paid), 'total')), 'Wallet'],
-          ...(ops ? [['Low stock', low(items).length, 'Boxes']] : []),
-          ...(job !== 'team'
-            ? [
-                [
-                  'Open withdrawals',
-                  payouts.filter((w) => ['requested', 'approved'].includes(w.status)).length,
-                  'Clock',
-                ],
-              ]
-            : []),
-        ]}
-      />
-      <div className="grid">
-        {tabs.slice(1).map(([to, label, icon]) => (
-          <button key={to} className="card line" onClick={() => go(to)}>
-            <Icon name={icon} />
-            {label}
-            <Icon name="ChevronRight" />
-          </button>
-        ))}
-      </div>
-      {ops && (
-        <>
-          <h2>Low stock</h2>
-          {low(items).length ? (
-            low(items).map((v) => (
-              <div key={v.id} className="line">
-                {v.name} · {v.sku}
-                <b>{v.stock} left</b>
-              </div>
-            ))
-          ) : (
-            <Empty>No stock alerts</Empty>
-          )}
-        </>
-      )}
-    </Page>
+function ImageField({ photo }) {
+  const [file, select] = useState(null)
+  React.useEffect(
+    () => () => {
+      if (file) URL.revokeObjectURL(file)
+    },
+    [file],
   )
-}
-function ImageField({ photo = 'tile0', banner = false }) {
-  const [src, change] = useState(photo)
   return (
     <div className="stack">
-      <Photo photo={src} className="thumb" />
-      <Field
-        name="photo"
-        label="Photo preset"
-        value={src}
-        onChange={(e) => change(e.target.value)}
-        options={[
-          ...new Set([photo, ...(banner ? ['studio'] : []), ...Array.from({ length: 9 }, (_, i) => 'tile' + i)]),
-        ]}
-      />
-      <Field
-        label="Or upload JPG, PNG or WebP up to 5 MB"
-        type="file"
-        name="file"
-        optional
-        accept="image/jpeg,image/png,image/webp"
-      />
+      {file ? (
+        <img className="thumb" alt="Selected upload" src={file} />
+      ) : (
+        photo && <Photo photo={photo} className="thumb" />
+      )}
+      <input type="hidden" name="photo" value={photo || ''} />
+      <label>
+        {photo ? 'Replace photo' : 'Upload photo'}
+        <input
+          type="file"
+          name="file"
+          required={!photo}
+          accept="image/jpeg,image/png,image/webp"
+          onChange={(e) => select(e.target.files[0] ? URL.createObjectURL(e.target.files[0]) : null)}
+        />
+      </label>
+      <small>JPG, PNG or WebP up to 5 MB</small>
     </div>
   )
 }
 export function Inventory() {
-  const { items, boss, save, uid } = useStore()
+  const { items, boss, save, uid, id } = useStore()
   const [edit, set] = useState(null),
     [variants, rows] = useState([]),
-    [q, search] = useState('')
+    [q, search] = useState(() => items.flatMap((p) => p.variants).find((v) => v.id === id)?.sku || '')
   function open(p) {
     set(p)
     rows(p.variants || [{ label: 'Standard' }])
     window.scrollTo(0, 0)
   }
+  React.useEffect(() => {
+    if (boss && id === 'add') open({})
+  }, [boss, id])
   if (edit)
     return (
       <Page
@@ -237,7 +174,7 @@ export function Inventory() {
       }
     >
       <input placeholder="Search name or SKU" value={q} onChange={(e) => search(e.target.value)} />
-      {!items.length && <Empty>No products yet. The store is showing collection previews.</Empty>}
+      {!items.length && <Empty>No products yet. Published items will appear in the store.</Empty>}
       {items
         .filter((p) =>
           (p.name + ' ' + p.variants.map((v) => v.sku).join(' ')).toLowerCase().includes(q.toLowerCase()),
@@ -280,14 +217,18 @@ export function Inventory() {
   )
 }
 export function Control() {
-  const { settings, banners, promos, uid, save, run, boss } = useStore()
-  const [edit, set] = useState(null),
+  const { settings, banners, promos, uid, save, run, boss, id } = useStore()
+  React.useEffect(() => {
+    if (id === 'delivery' && boss)
+      document.querySelector('[name="delivery"]')?.scrollIntoView({ block: 'center' })
+  }, [id, boss])
+  const [edit, set] = useState(id === 'banner' ? { active: true } : null),
     [pending, confirmDelete] = useState(null)
   return (
     <Page
       title="Storefront"
       right={
-        <button className="outline" onClick={() => set({ photo: 'studio', active: true })}>
+        <button className="outline" onClick={() => set({ active: true })}>
           + Banner
         </button>
       }
@@ -303,9 +244,15 @@ export function Control() {
           }}
         >
           <Field name="title" label="Headline" value={edit.title} maxLength={58} />
-          <Field label="Link to" name="category" optional value={edit.category} options={['', ...categories]} />
+          <Field
+            label="Link to"
+            name="category"
+            optional
+            value={edit.category}
+            options={['', ...categories]}
+          />
           <Field name="position" label="Position" type="number" value={edit.position ?? banners.length + 1} />
-          <ImageField photo={edit.photo} banner />
+          <ImageField photo={edit.photo} />
           <Tick label="Publish" name="active" value={edit.active} />
           <button type="button" onClick={() => set(null)}>
             Cancel
@@ -366,7 +313,10 @@ export function Control() {
             {promos.map((p) => (
               <div className="line" key={p.code}>
                 {p.code} · {p.percent}%
-                <button type="button" onClick={() => run(() => save('promotion', { ...p, active: !p.active }))}>
+                <button
+                  type="button"
+                  onClick={() => run(() => save('promotion', { ...p, active: !p.active }))}
+                >
                   {p.active ? 'Disable' : 'Enable'}
                 </button>
               </div>
@@ -392,7 +342,9 @@ export function People() {
               <p>
                 {t.email} · {t.job}
               </p>
-              <button onClick={() => run(() => save('staff', { email: t.email, job: 'remove' }))}>Remove</button>
+              <button onClick={() => run(() => save('staff', { email: t.email, job: 'remove' }))}>
+                Remove
+              </button>
             </div>
           ))}
           <Form button="Assign role" onSave={(d) => save('staff', d)}>
@@ -451,7 +403,8 @@ function Order({ o }) {
         <Status>{s}</Status>
       </div>
       <small>
-        {date(o.created)} · {o.partner ? 'Dropship' : 'Retail'} · {o.method} · {o.verified ? 'Paid' : 'Unverified'}
+        {date(o.created)} · {o.partner ? 'Dropship' : 'Retail'} · {o.method} ·{' '}
+        {o.verified ? 'Paid' : 'Unverified'}
       </small>
       {o.lines.map((l, i) => (
         <div key={i} className="line">
@@ -496,12 +449,17 @@ function Order({ o }) {
   )
 }
 export function Orders() {
-  const { orders, staff } = useStore(),
-    [filter, set] = useState('All'),
-    [q, search] = useState('')
+  const { orders, staff, id } = useStore(),
+    [filter, set] = useState(id && !id.includes('-') ? id.replaceAll('_', ' ') : 'All'),
+    [q, search] = useState(id?.includes('-') ? id : '')
   const list = orders.filter(
     (o) =>
-      (filter === 'All' || (filter === 'Mine' ? o.mine : o.status === filter)) &&
+      (filter === 'All' ||
+        (filter === 'Mine'
+          ? o.mine
+          : filter === 'unverified'
+            ? o.status === 'delivered' && !o.verified
+            : o.status === filter)) &&
       (o.id + ' ' + o.destination.name + ' ' + (o.tracking || '')).toLowerCase().includes(q.toLowerCase()),
   )
   return (
@@ -514,9 +472,11 @@ export function Orders() {
           onChange={(e) => search(e.target.value)}
         />
         <select aria-label="Order status" value={filter} onChange={(e) => set(e.target.value)}>
-          {[...new Set(['All', ...(staff ? ['Mine'] : []), ...orders.map((o) => o.status), filter])].map((x) => (
-            <option key={x}>{x}</option>
-          ))}
+          {[...new Set(['All', ...(staff ? ['Mine'] : []), ...orders.map((o) => o.status), filter])].map(
+            (x) => (
+              <option key={x}>{x}</option>
+            ),
+          )}
         </select>
       </div>
       {list.length ? (
@@ -591,17 +551,21 @@ export function Wallet() {
             {date(w.updated)} · {w.account}
           </p>
           {w.proof && <p>Reference · {w.proof}</p>}
-          {!mine && !w.mine && ((boss && w.status === 'requested') || (finance && w.status === 'approved')) && (
-            <Form button="Record decision" onSave={(d) => save('payout', { ...d, id: w.id })}>
-              <Field label="Decision" name="status" options={[finance ? 'paid' : 'approved', 'rejected']} />
-              <Field
-                label={
-                  finance ? 'Transfer proof reference or rejection reason' : 'Approval note or rejection reason'
-                }
-                name="reference"
-              />
-            </Form>
-          )}
+          {!mine &&
+            !w.mine &&
+            ((boss && w.status === 'requested') || (finance && w.status === 'approved')) && (
+              <Form button="Record decision" onSave={(d) => save('payout', { ...d, id: w.id })}>
+                <Field label="Decision" name="status" options={[finance ? 'paid' : 'approved', 'rejected']} />
+                <Field
+                  label={
+                    finance
+                      ? 'Transfer proof reference or rejection reason'
+                      : 'Approval note or rejection reason'
+                  }
+                  name="reference"
+                />
+              </Form>
+            )}
         </div>
       ))}
     </Page>
@@ -610,10 +574,7 @@ export function Wallet() {
 export function Reports() {
   const { orders, expenses, history, save, boss } = useStore(),
     [period, set] = useState('Month')
-  const key = (t) =>
-    new Date(t)
-      .toLocaleDateString('sv-SE', { timeZone: 'Asia/Karachi' })
-      .slice(0, period === 'Year' ? 4 : period === 'Month' ? 7 : 10)
+  const key = (t) => dayKey(t).slice(0, period === 'Year' ? 4 : period === 'Month' ? 7 : 10)
   const recent = (o) => key(o.created) === key(Date.now())
   const list = orders.filter(recent).filter(paid),
     costs = expenses.filter(recent),
@@ -642,8 +603,8 @@ export function Reports() {
     >
       <Numbers rows={report} />
       <p>
-        Based on delivered and verified orders placed this period. Net excludes delivery, product costs, partner
-        margins and recorded expenses.
+        Based on delivered and verified orders placed this period. Net excludes delivery, product costs,
+        partner margins and recorded expenses.
       </p>
       {!android && (
         <button

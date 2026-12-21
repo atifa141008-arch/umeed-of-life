@@ -20,9 +20,24 @@ const GoogleG = () => (
 )
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Context, useStore, android, client, home, root, Icon, Field, Form, Page, Empty, rpc } from './shared'
+import {
+  Context,
+  useStore,
+  android,
+  client,
+  home,
+  authReturn,
+  root,
+  Icon,
+  Field,
+  Form,
+  Page,
+  Empty,
+  rpc,
+} from './shared'
 import { Shop, Product, Bag, Partner } from './Shop'
-import { Dashboard, Inventory, Control, Orders, Wallet, People, Reports } from './Manage'
+import { Dashboard, Management } from './Dashboard'
+import { Inventory, Control, Orders, Wallet, People, Reports } from './Manage'
 import './style.css'
 
 const endpoint = new URL(location.href)
@@ -32,7 +47,10 @@ const handoff = !android && endpoint.searchParams.get('android') === '1'
 const redirect =
   'site.umeedoflife.essential://google/return?' +
   (code && /^[a-zA-Z0-9_-]{20,256}$/.test(code) ? 'code=' + encodeURIComponent(code) : 'cancelled=1')
-if (code || failed || handoff) history.replaceState(null, '', home)
+// Keep the registered OAuth callback and installed Android launcher working.
+if (code || failed || handoff) history.replaceState(null, '', android ? authReturn : home)
+else if (!android && endpoint.pathname !== '/essential')
+  history.replaceState(null, '', home + location.search + location.hash)
 const listNames = [
   'items',
   'partners',
@@ -124,11 +142,11 @@ function App() {
     } = await client.auth.getSession()
     const next = await rpc('load')
     if (n !== loadId.current) return
-    if (session && session.user.id !== next.uid) throw Error('Session expired. Please sign in again.')
+    if ((session?.user.id ?? null) !== next.uid) throw Error('Session expired. Please sign in again.')
     if (android && session && next.job === 'customer' && !next.partner)
       return logout('Login credentials do not match.')
     for (const key of listNames) next[key] ??= []
-    setData(next)
+    setData({ ...next, syncedAt: Date.now() })
     setUser(session?.user || null)
     if (!next.partner) {
       if (localStorage.getItem('essential-mode') === 'true') clear()
@@ -207,7 +225,7 @@ function App() {
         {error ? (
           <>
             <p>{error}</p>
-            <button className="primary" onClick={() => location.replace(home)}>
+            <button className="primary" onClick={() => location.replace(android ? authReturn : home)}>
               Try again
             </button>
           </>
@@ -243,7 +261,7 @@ function App() {
     ['dashboard', 'inventory', 'control', 'people', 'payouts', 'reports'].includes(page) &&
     !tabs.some((t) => t[0] === page && staff)
   )
-    page = 'account'
+    page = user ? 'account' : 'login'
   if (['wallet', 'orders', 'alerts'].includes(page) && !user) page = 'login'
   const n = Object.values(bag).reduce((a, b) => a + b, 0)
   const admin = staff && tabs.some((t) => t[0] === page)
@@ -314,59 +332,57 @@ function App() {
   return (
     <Context.Provider value={ctx}>
       <div className="essential">
-        {(!android || user) && (
+        {admin ? (
+          <Management>
+            <React.Fragment key={hash}>{pages[page]}</React.Fragment>
+          </Management>
+        ) : (
           <>
-            <div className="strip">
-              {resale ? 'Dropship mode · Trade prices' : 'Umeed Essential   ✦   Beauty & personal care'}
-            </div>
-            <header>
-              <div className="wrap row spread">
-                <button className="brand" onClick={() => go('home')}>
-                  <img alt="Umeed Essential" src={root + 'logo.webp'} />
-                </button>
-                <nav>{nav}</nav>
-                <div className="row actions">
-                  <button
-                    aria-label="Search"
-                    onClick={() => {
-                      shop()
-                      setTimeout(() => document.getElementById('search')?.focus(), 150)
-                    }}
-                  >
-                    <Icon name="Search" />
-                  </button>
-                  <button aria-label="Wishlist" onClick={() => go('saved')}>
-                    <Icon name="Heart" />
-                    {favorites.length > 0 && <i>{favorites.length}</i>}
-                  </button>
-                  {user && (
-                    <button aria-label="Notifications" onClick={() => go('alerts')}>
-                      <Icon name="Bell" />
-                    </button>
-                  )}
-                  <button aria-label="Bag" onClick={() => go('bag')}>
-                    <Icon name="ShoppingBag" />
-                    {n > 0 && <i>{n}</i>}
-                  </button>
+            {(!android || user) && (
+              <>
+                <div className="strip">
+                  {resale ? 'Dropship mode · Trade prices' : 'Umeed Essential   ✦   Beauty & personal care'}
                 </div>
-              </div>
-            </header>
+                <header>
+                  <div className="wrap row spread">
+                    <button className="brand" onClick={() => go('home')}>
+                      <img alt="Umeed Essential" src={root + 'logo.webp'} />
+                    </button>
+                    <nav>{nav}</nav>
+                    <div className="row actions">
+                      <button
+                        aria-label="Search"
+                        onClick={() => {
+                          shop()
+                          setTimeout(() => document.getElementById('search')?.focus(), 150)
+                        }}
+                      >
+                        <Icon name="Search" />
+                      </button>
+                      <button aria-label="Wishlist" onClick={() => go('saved')}>
+                        <Icon name="Heart" />
+                        {favorites.length > 0 && <i>{favorites.length}</i>}
+                      </button>
+                      {user && (
+                        <button aria-label="Notifications" onClick={() => go('alerts')}>
+                          <Icon name="Bell" />
+                        </button>
+                      )}
+                      <button aria-label="Bag" onClick={() => go('bag')}>
+                        <Icon name="ShoppingBag" />
+                        {n > 0 && <i>{n}</i>}
+                      </button>
+                    </div>
+                  </div>
+                </header>
+              </>
+            )}
+            <main className="wrap" key={page}>
+              {pages[page] || pages.home}
+            </main>
+            {(!android || user) && <nav className="bottom">{nav}</nav>}
           </>
         )}
-        {admin && (
-          <nav className="wrap bar">
-            {tabs.map(([to, label, icon]) => (
-              <button key={to} className={page === to ? 'current' : ''} onClick={() => go(to)}>
-                <Icon name={icon} size={17} />
-                {label}
-              </button>
-            ))}
-          </nav>
-        )}
-        <main className="wrap" key={page}>
-          {pages[page] || pages.home}
-        </main>
-        {(!android || user) && <nav className="bottom">{nav}</nav>}
         {(error || notice) && (
           <button
             className={'toast ' + (error ? 'err' : '')}
@@ -392,7 +408,7 @@ function Login() {
     const { data, error } = await client.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: home + (android ? '?android=1' : ''),
+        redirectTo: authReturn + (android ? '?android=1' : ''),
         skipBrowserRedirect: true,
         queryParams: { prompt: 'select_account' },
       },
@@ -414,7 +430,7 @@ function Login() {
         button={signup ? 'Create account' : 'Sign in'}
         onSave={async ({ email, password }) => {
           const { data, error } = signup
-            ? await client.auth.signUp({ email, password, options: { emailRedirectTo: home } })
+            ? await client.auth.signUp({ email, password, options: { emailRedirectTo: authReturn } })
             : await client.auth.signInWithPassword({ email, password })
           if (error) throw Error(signup ? error.message : 'Login credentials do not match.')
           if (!data.session) {

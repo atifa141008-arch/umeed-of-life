@@ -11,34 +11,14 @@ import {
   Page,
   Status,
   Empty,
-  categories,
-  tiles,
   rpc,
   download,
   media,
   android,
 } from './shared'
 
-const series = [
-  'Rose serum',
-  'Cloud cream',
-  'Rose perfume',
-  'Lip colour',
-  'Daily cleanser',
-  'Hair oil',
-  'Makeup brushes',
-  'Face toner',
-  'Vanity pouch',
-]
-const mood = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((t) => ({
-  name: series[t],
-  category: categories[[0, 0, 2, 1, 4, 3, 5, 0, 6][t]],
-  photo: 'tile' + t,
-  id: 'look' + t,
-  preview: true,
-}))
-function Hero() {
-  const { banners, shop } = useStore(),
+function Hero({ stocked }) {
+  const { banners, shop, go } = useStore(),
     [idx, set] = useState(0)
   const slides = banners.filter((b) => b.active)
   const b = slides[idx % slides.length]
@@ -64,8 +44,8 @@ function Hero() {
           )}
         </h1>
         {!b && <p>Beauty essentials for your daily ritual.</p>}
-        <button className="primary" onClick={() => shop(b?.category || '')}>
-          Explore collection <Icon name="ArrowRight" size={17} />
+        <button className="primary" onClick={() => (stocked ? shop(b?.category || '') : go('partner'))}>
+          {stocked ? 'Explore collection' : 'Become a partner'} <Icon name="ArrowRight" size={17} />
         </button>
       </div>
       {slides.length > 1 && (
@@ -83,13 +63,15 @@ function Hero() {
     </section>
   )
 }
-function Categories() {
+function Categories({ items }) {
+  const categories = [...new Set(items.map((p) => p.category))]
   const { shop, category } = useStore()
+  if (!categories.length) return null
   return (
     <div className="categories">
-      {categories.map((c, i) => (
+      {categories.map((c) => (
         <button key={c} className={category === c ? 'selected' : ''} onClick={() => shop(c)}>
-          <Photo photo={'tile' + tiles[i]} />
+          <Photo photo={items.find((p) => p.category === c).photo} />
           {c}
         </button>
       ))}
@@ -111,35 +93,33 @@ function Heart({ id }) {
 }
 function ProductCard({ p }) {
   const { go, resale } = useStore()
-  const price = !p.preview && Math.min(...p.variants.map((v) => (resale ? v.trade : v.price)))
+  const price = Math.min(...p.variants.map((v) => (resale ? v.trade : v.price)))
   return (
     <article className="product">
       <button onClick={() => go('product/' + p.id)}>
         <Photo photo={p.photo} alt={p.name} />
         <small>{p.category}</small>
         <strong>{p.name}</strong>
-        {p.preview ? (
-          <span>Coming soon</span>
-        ) : (
-          <b>{p.variants.some((v) => v.stock) ? money(price) : 'Out of stock'}</b>
-        )}
+        <b>{p.variants.some((v) => v.stock) ? money(price) : 'Out of stock'}</b>
       </button>
-      {!p.preview && <Heart id={p.id} />}
+      <Heart id={p.id} />
     </article>
   )
 }
 export function Shop() {
   const { page, query, search, category, items, shop, go, favorites, resale } = useStore()
   const [sort, sortBy] = useState('Featured')
-  const live = items.filter((p) => p.active && (!resale || p.wholesale))
+  const live = items.filter((p) => p.active && p.variants?.length && (!resale || p.wholesale))
   const start = page === 'home',
     saved = page === 'saved'
-  const list = (live.length || resale || saved ? live : mood).filter((p) =>
+  const list = live.filter((p) =>
     saved
       ? favorites.includes(p.id)
       : start ||
         ((!category || p.category === category) &&
-          (p.name + ' ' + p.category + ' ' + (p.description || '')).toLowerCase().includes(query.toLowerCase())),
+          (p.name + ' ' + p.category + ' ' + (p.description || ''))
+            .toLowerCase()
+            .includes(query.toLowerCase())),
   )
   if (sort === 'Newest') list.sort((a, b) => b.created?.localeCompare(a.created) || 0)
   if (sort === 'Price low to high')
@@ -152,14 +132,18 @@ export function Shop() {
     <div className="store stack">
       {start ? (
         <>
-          <Hero />
-          <div className="row spread">
-            <h2>Shop by category</h2>
-            <button className="text" onClick={() => shop()}>
-              View all <Icon name="ArrowRight" size={16} />
-            </button>
-          </div>
-          <Categories />
+          <Hero stocked={live.length > 0} />
+          {live.length > 0 && (
+            <>
+              <div className="row spread">
+                <h2>Shop by category</h2>
+                <button className="text" onClick={() => shop()}>
+                  View all <Icon name="ArrowRight" size={16} />
+                </button>
+              </div>
+              <Categories items={live} />
+            </>
+          )}
         </>
       ) : !saved ? (
         <>
@@ -173,26 +157,18 @@ export function Shop() {
             />
             {(category || query) && <button onClick={() => shop()}>Clear</button>}
           </div>
-          <Categories />
+          <Categories items={live} />
         </>
       ) : null}
       <div className="row spread">
-        <h2>
-          {saved
-            ? 'My wishlist'
-            : start
-              ? live.length
-                ? 'Featured products'
-                : 'Collection preview'
-              : category || 'All products'}
-        </h2>
+        <h2>{saved ? 'My wishlist' : start ? 'Our collection' : category || 'All products'}</h2>
         {!saved && !start && live.length > 0 ? (
           <select aria-label="Sort by" value={sort} onChange={(e) => sortBy(e.target.value)}>
             <option>Featured</option>
             <option>Newest</option>
             <option>Price low to high</option>
           </select>
-        ) : start ? (
+        ) : start && live.length > 0 ? (
           <button className="text" onClick={() => shop()}>
             View all <Icon name="ArrowRight" size={16} />
           </button>
@@ -206,10 +182,18 @@ export function Shop() {
         </div>
       ) : (
         <Empty>
-          {saved ? 'Save your favourites with the heart button.' : 'No matching products yet.'}
-          <button className="text" onClick={() => shop()}>
-            Browse all
-          </button>
+          {saved
+            ? 'Save your favourites with the heart button.'
+            : live.length
+              ? 'No matching products.'
+              : resale
+                ? 'No dropshipping products are available right now.'
+                : 'No products are available right now.'}
+          {live.length > 0 && (
+            <button className="text" onClick={() => shop()}>
+              Browse all
+            </button>
+          )}
         </Empty>
       )}
       <section className="partner">
@@ -227,7 +211,7 @@ export function Shop() {
 }
 export function Product() {
   const { items, id, go, resale, bag, updateBag, notify, orders, save, shop, run } = useStore()
-  const p = items.find((i) => i.id === id && i.active) || mood.find((i) => i.id === id)
+  const p = items.find((i) => i.id === id && i.active && i.variants?.length)
   const [variant, set] = useState(''),
     [qty, setQty] = useState(1)
   if (!p || (resale && !p.wholesale))
@@ -252,110 +236,97 @@ export function Product() {
       <div className="detail">
         <Photo photo={p.photo} alt={p.name} />
         <div className="stack">
-          {p.preview ? (
-            <>
-              <h2>Coming soon</h2>
+          <div className="row spread">
+            <h2>{money(price)}</h2>
+            <Heart id={p.id} />
+          </div>
+          <p>{p.description}</p>
+          <div className="row wrapline">
+            {p.variants.map((x) => (
+              <button
+                className={v.id === x.id ? 'primary' : 'outline'}
+                key={x.id}
+                onClick={() => {
+                  set(x.id)
+                  setQty(1)
+                }}
+              >
+                {x.label}
+              </button>
+            ))}
+          </div>
+          <small>
+            {v.stock} in stock · {v.sku}
+          </small>
+          <div className="row">
+            <Quantity n={qty} max={v.stock} min={1} set={setQty} />
+            <button
+              className="primary"
+              disabled={!v.stock || (bag[v.id] || 0) + qty > Math.min(50, v.stock)}
+              onClick={() => {
+                updateBag(v.id, (bag[v.id] || 0) + qty)
+                notify('Added to bag')
+                go('bag')
+              }}
+            >
+              <Icon name="ShoppingBag" />
+              Add to bag
+            </button>
+          </div>
+          {resale && (
+            <div className="card stack">
+              <b>Share with customers</b>
               <p>
-                This is a preview of our {p.category.toLowerCase()} collection. Prices and ordering will be
-                available once the team publishes products.
+                Suggested retail price {money(v.price)} · Your margin {money(v.price - price)}
               </p>
-            </>
-          ) : (
-            <>
-              <div className="row spread">
-                <h2>{money(price)}</h2>
-                <Heart id={p.id} />
-              </div>
-              <p>{p.description}</p>
-              <div className="row wrapline">
-                {p.variants.map((x) => (
-                  <button
-                    className={v.id === x.id ? 'primary' : 'outline'}
-                    key={x.id}
-                    onClick={() => {
-                      set(x.id)
-                      setQty(1)
-                    }}
-                  >
-                    {x.label}
-                  </button>
-                ))}
-              </div>
-              <small>
-                {v.stock} in stock · {v.sku}
-              </small>
-              <div className="row">
-                <Quantity n={qty} max={v.stock} min={1} set={setQty} />
+              <button
+                className="outline"
+                onClick={() =>
+                  run(async () => {
+                    await navigator.clipboard.writeText(blurb)
+                    notify('Product details copied')
+                  })
+                }
+              >
+                Copy listing
+              </button>
+              {android ? (
+                <a className="outline" href={media(p.photo)}>
+                  Open product image
+                </a>
+              ) : (
                 <button
-                  className="primary"
-                  disabled={!v.stock || (bag[v.id] || 0) + qty > Math.min(50, v.stock)}
-                  onClick={() => {
-                    updateBag(v.id, (bag[v.id] || 0) + qty)
-                    notify('Added to bag')
-                    go('bag')
-                  }}
+                  className="outline"
+                  onClick={() =>
+                    run(async () => {
+                      const r = await fetch(media(p.photo))
+                      if (!r.ok) throw Error('Image unavailable')
+                      download(
+                        v.sku + '.' + p.photo.split('.').pop(),
+                        await r.blob(),
+                        r.headers.get('Content-Type'),
+                      )
+                    })
+                  }
                 >
-                  <Icon name="ShoppingBag" />
-                  Add to bag
+                  Download product image
                 </button>
-              </div>
-              {resale && (
-                <div className="card stack">
-                  <b>Share with customers</b>
-                  <p>
-                    Suggested retail price {money(v.price)} · Your margin {money(v.price - price)}
-                  </p>
-                  <button
-                    className="outline"
-                    onClick={() =>
-                      run(async () => {
-                        await navigator.clipboard.writeText(blurb)
-                        notify('Product details copied')
-                      })
-                    }
-                  >
-                    Copy listing
-                  </button>
-                  {android ? (
-                    <a className="outline" href={media(p.photo)}>
-                      Open product image
-                    </a>
-                  ) : (
-                    <button
-                      className="outline"
-                      onClick={() =>
-                        run(async () => {
-                          if (p.photo.startsWith('tile')) return download('listing.txt', blurb)
-                          const r = await fetch(media(p.photo))
-                          if (!r.ok) throw Error('Image unavailable')
-                          download(
-                            v.sku + '.' + p.photo.split('.').pop(),
-                            await r.blob(),
-                            r.headers.get('Content-Type'),
-                          )
-                        })
-                      }
-                    >
-                      {p.photo.startsWith('tile') ? 'Download details' : 'Download product image'}
-                    </button>
-                  )}
-                </div>
               )}
-              <h3>Reviews ({p.reviews?.length || 0})</h3>
-              {p.reviews?.map((r) => (
-                <div key={r.id}>
-                  <b>{'★'.repeat(r.stars)}</b> · {r.body}
-                </div>
-              ))}
-              {orders.some(
-                (o) => o.mine && !o.partner && o.status === 'delivered' && o.lines.some((l) => l.item === id),
-              ) && (
-                <Form button="Post review" onSave={(d) => save('review', { ...d, id })}>
-                  <Field name="stars" label="Rating" options={[5, 4, 3, 2, 1]} />
-                  <Field label="Your review" name="body" maxLength={400} />
-                </Form>
-              )}
-            </>
+            </div>
+          )}
+          <h3>Reviews ({p.reviews?.length || 0})</h3>
+          {p.reviews?.map((r) => (
+            <div key={r.id}>
+              <b>{'★'.repeat(r.stars)}</b> · {r.body}
+            </div>
+          ))}
+          {orders.some(
+            (o) => o.mine && !o.partner && o.status === 'delivered' && o.lines.some((l) => l.item === id),
+          ) && (
+            <Form button="Post review" onSave={(d) => save('review', { ...d, id })}>
+              <Field name="stars" label="Rating" options={[5, 4, 3, 2, 1]} />
+              <Field label="Your review" name="body" maxLength={400} />
+            </Form>
           )}
         </div>
       </div>
@@ -376,7 +347,8 @@ function Quantity({ n, set, max, min = 0 }) {
   )
 }
 export function Bag() {
-  const { items, bag, updateBag, resale, requireLogin, settings, save, go, clear, run, user, notify } = useStore()
+  const { items, bag, updateBag, resale, requireLogin, settings, save, go, clear, run, user, notify } =
+    useStore()
   const [sale, change] = useState(''),
     [method, pay] = useState('COD'),
     [promo, set] = useState({ code: '', percent: 0 })
@@ -571,8 +543,8 @@ export function Partner() {
           <div className="card stack">
             <h2>Sell on Marketplace</h2>
             <p>
-              Use your approved store to list these products manually. Confirm current stock before placing each
-              order.
+              Use your approved store to list these products manually. Confirm current stock before placing
+              each order.
             </p>
             <a className="outline" href="/marketplace/vendor">
               Open vendor portal <Icon name="ArrowRight" />
@@ -614,8 +586,8 @@ export function Partner() {
             <div>
               <h2>Sell without keeping stock</h2>
               <p>
-                Share products, set your selling price and send us the order. We handle packing and delivery. You
-                earn your margin after delivery and payment verification.
+                Share products, set your selling price and send us the order. We handle packing and delivery.
+                You earn your margin after delivery and payment verification.
               </p>
             </div>
           </div>

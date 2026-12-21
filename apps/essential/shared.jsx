@@ -2,27 +2,33 @@ import React, { useContext, useState } from 'react'
 import { createClient } from '@supabase/supabase-js'
 import icons from './icons.json'
 export const root = '/mobile/essential/',
-  home = location.origin + '/apps/essential/index.html'
+  home = location.origin + '/essential',
+  authReturn = location.origin + '/apps/essential/index.html'
 export const android = navigator.userAgent.includes('EssentialAndroid/1')
-export const client = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY, {
-  auth: { storageKey: 'essential-v1-session', flowType: 'pkce', detectSessionInUrl: false },
-})
+export const client = createClient(
+  import.meta.env.VITE_SUPABASE_URL,
+  import.meta.env.VITE_SUPABASE_ANON_KEY,
+  {
+    auth: { storageKey: 'essential-v1-session', flowType: 'pkce', detectSessionInUrl: false },
+  },
+)
 export const categories = ['Skincare', 'Makeup', 'Fragrance', 'Haircare', 'Body care', 'Tools', 'Accessories']
-export const tiles = [0, 3, 2, 5, 4, 6, 8]
 export const money = (n) => 'Rs. ' + Number(n || 0).toLocaleString('en-PK')
 export const date = (d) =>
-  new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+  new Date(d).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Asia/Karachi',
+  })
 export const sum = (rows, key) => rows.reduce((a, b) => a + Number(b[key] || 0), 0)
 export const Context = React.createContext(null)
 export const useStore = () => useContext(Context)
 export const media = (photo) =>
-  photo?.startsWith('tile')
-    ? root + 'collection.webp'
-    : photo === 'studio'
-      ? root + 'studio.webp'
-      : client.storage.from('essential-media').getPublicUrl(photo || '').data.publicUrl
+  photo === 'studio'
+    ? root + 'studio.webp'
+    : client.storage.from('essential-media').getPublicUrl(photo || '').data.publicUrl
 export function Photo({ photo, alt = '', className = '' }) {
-  const t = photo?.startsWith('tile') ? Number(photo.slice(-1)) : -1
   return (
     <span
       role="img"
@@ -30,9 +36,6 @@ export function Photo({ photo, alt = '', className = '' }) {
       className={'photo ' + className}
       style={{
         backgroundImage: 'url("' + media(photo) + '")',
-        ...(t >= 0
-          ? { backgroundSize: '300% 300%', backgroundPosition: (t % 3) * 50 + '% ' + Math.floor(t / 3) * 50 + '%' }
-          : {}),
       }}
     />
   )
@@ -150,7 +153,10 @@ export function Page({ title, sub, children, right }) {
   )
 }
 export async function upload(file, original, user) {
-  if (!file?.size) return original
+  if (!file?.size) {
+    if (!original) throw Error('Upload a photo to continue.')
+    return original
+  }
   const ext = { 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/png': 'png' }[file.type]
   if (!ext || file.size > 5242880) throw Error('Choose a JPG, PNG or WebP up to 5 MB.')
   const path = user + '/' + crypto.randomUUID() + '.' + ext

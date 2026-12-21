@@ -1,0 +1,560 @@
+/* Essential operations workspace */
+.essential:has(.management) {
+  padding: 0;
+}
+.management {
+  --desk-line: #ece4e9;
+  --muted: #756571;
+  --pink: #ae164e;
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  min-height: 100vh;
+  background: #faf7f9;
+  color: #322332;
+}
+.management .rail {
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  padding: 21px 16px;
+  overflow: auto;
+  gap: 20px;
+  background: white;
+  border-right: 1px solid var(--desk-line);
+}
+.rail .brand img {
+  width: 134px;
+}
+.rail > small {
+  padding: 12px 15px 0;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  font-size: 10px;
+}
+.rail nav {
+  display: grid;
+  gap: 6px;
+}
+.rail nav button,
+.rail .shoplink,
+.deskmenu button,
+.rail .profile {
+  justify-content: flex-start;
+  color: #64525e;
+  padding: 12px 15px;
+  border-radius: 12px;
+  gap: 13px;
+  font-size: 14px;
+}
+.management nav button:hover,
+.rail .shoplink:hover {
+  background: #fff4f8;
+  color: var(--pink);
+}
+.rail nav button[aria-current],
+.management .deskmenu button[aria-current] {
+  background: linear-gradient(116deg, #b00d50, #d62c70);
+  color: white;
+  box-shadow: 0 5px 15px #b71b551e;
+}
+.rail .shoplink {
+  margin-top: auto;
+}
+.rail .profile {
+  border-top: 1px solid var(--desk-line);
+  border-radius: 0;
+  padding: 18px 5px 2px;
+  gap: 9px;
+}
+.profile > span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  background: #ffe9f2;
+  color: #98174d;
+  border-radius: 50%;
+}
+.rail .profile div {
+  min-width: 0;
+}
+.profile small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+}
+.management .workspace {
+  min-width: 0;
+}
+.management .deskhead {
+  background: white;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 3.2%;
+  border-color: var(--desk-line);
+}
+.deskhead strong {
+  letter-spacing: -0.03em;
+}
+.deskhead small {
+  font-size: 11px;
+}
+.tools {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tools button,
+.deskhead .menu {
+  border-radius: 12px;
+  border: 1px solid var(--desk-line);
+  font-size: 12px;
+  color: #70334f;
+  padding: 10px;
+  min-height: 40px;
+}
+.tools button:first-child {
+  background: #faf6f9;
+  border: 0;
+}
+.management .dock,
+.management .deskmenu,
+.management .menu {
+  display: none;
+}
+.workspace main {
+  padding: 26px 3.2% 40px;
+  max-width: 1450px;
+  margin: auto;
+}
+.workspace .page {
+  padding-top: 0;
+  max-width: none;
+}
+.management h1 {
+  font-size: clamp(25px, 2.3vw, 33px);
+}
+.management .overview h2 {
+  font-size: 18px;
+  letter-spacing: -0.025em;
+}
+.management .card,
+.panel,
+.metric {
+  background: white;
+  border: 1px solid var(--desk-line);
+  box-shadow: 0 3px 10px #551f3905;
+  border-radius: 19px;
+}
+.overview,
+.work {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.kpis,
+.panels {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.metric {
+  padding: 19px;
+  --tint: #f1eafa;
+  --tone: #7444b1;
+}
+.metric.teal {
+  --tint: #def6ef;
+  --tone: #127155;
+}
+.metric.gold {
+  --tint: #fff2d9;
+  --tone: #945407;
+}
+.metric.berry {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(125deg, #8e1047, #c71d63);
+  color: white;
+  border-color: transparent;
+  --tint: #ffffff28;
+  --tone: #fff;
+}
+.metric.berry:before,
+.metric.berry:after {
+  content: "";
+  position: absolute;
+  width: 160px;
+  height: 160px;
+  border: 1px solid #ffffff38;
+  border-radius: 50%;
+  z-index: -1;
+  bottom: -94px;
+  right: -57px;
+}
+.metric.berry:after {
+  bottom: -110px;
+  right: -38px;
+}
+.metric > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 650;
+  font-size: 13px;
+}
+.metric svg {
+  box-sizing: content-box;
+  padding: 8px;
+  border-radius: 11px;
+  background: var(--tint);
+  color: var(--tone);
+}
+.metric strong {
+  display: block;
+  font:
+    600 clamp(21px, 1.85vw, 31px)/1.25 Poppins,
+    sans-serif;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+  margin: 15px 0 5px;
+}
+.metric small,
+.overview small {
+  font-size: 12px;
+  font-weight: 550;
+}
+.berry small {
+  color: #ffe9f0;
+}
+.switch {
+  display: flex;
+  gap: 2px;
+  background: #f5edf1;
+  padding: 4px;
+  border-radius: 11px;
+}
+.switch button {
+  font-size: 12px;
+  text-transform: capitalize;
+  padding: 7px 13px;
+  border-radius: 8px;
+  color: var(--muted);
+}
+.switch button[aria-pressed="true"] {
+  background: white;
+  color: #a71550;
+  box-shadow: 0 2px 6px #551f3912;
+}
+.panels {
+  grid-template-columns: minmax(0, 1.5fr) minmax(305px, 1fr);
+}
+.panel {
+  padding: 21px;
+  min-width: 0;
+}
+.panel p {
+  font-size: 13px;
+  margin-top: 9px;
+}
+.activity {
+  display: flex;
+  flex-direction: column;
+}
+.activity p strong {
+  color: var(--pink);
+}
+.plot {
+  display: flex;
+  min-height: 135px;
+  flex: 1;
+  gap: 2px;
+  margin: 16px 0 0;
+  border-bottom: 1px solid #edd3e0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent calc(25% - 1px),
+    #f4edf1 calc(25% - 1px),
+    #f4edf1 25%
+  );
+}
+.plot button {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  align-items: end;
+  border-radius: 8px 8px 0 0;
+}
+.plot button:hover,
+.plot button[aria-pressed="true"] {
+  background: #fff0f659;
+}
+.plot button span {
+  position: absolute;
+  bottom: 0;
+  background: #f2a0bc;
+  border-radius: 6px 6px 0 0;
+  width: min(60%, 33px);
+}
+.plot button[aria-pressed="true"] span,
+.plot button:hover span {
+  background: linear-gradient(#d82b70, #ad154c);
+}
+.plot button:after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #e8adc3;
+  position: absolute;
+  bottom: -3px;
+}
+.plot button[aria-pressed="true"]:after {
+  background: #af1651;
+}
+.axis {
+  display: flex;
+  justify-content: space-around;
+  color: var(--muted);
+  font-size: 11px;
+  margin: 10px 0 17px;
+  text-align: center;
+}
+.work {
+  gap: 16px;
+  align-content: start;
+}
+.panel .task {
+  display: flex;
+  width: 100%;
+  gap: 10px;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 13px 0;
+  font-size: 13px;
+  border-bottom: 1px solid #f2ebef;
+}
+.task:last-child {
+  border: 0;
+  padding-bottom: 2px;
+}
+.task > span:first-of-type {
+  margin-right: auto;
+}
+.task > svg:first-child {
+  color: var(--pink);
+}
+.task > svg:last-child {
+  color: #967b8a;
+}
+.task > b,
+.task .status {
+  background: #fff0f5;
+  color: #ab1751;
+  border-radius: 9px;
+  padding: 4px 9px;
+  align-self: center;
+  font-size: 12px;
+}
+.task strong,
+.task > b {
+  flex: none;
+}
+.task .photo {
+  width: 38px;
+  border-radius: 9px;
+}
+.task small {
+  margin-top: 3px;
+}
+.vacant {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--muted);
+  padding: 25px 0 9px;
+}
+.vacant svg {
+  color: #b23267;
+}
+.management .text {
+  font-size: 13px;
+}
+.workspace .page .thumb {
+  border-radius: 12px;
+}
+@media (max-width: 1130px) {
+  .management {
+    grid-template-columns: 193px minmax(0, 1fr);
+  }
+  .metric {
+    padding: 14px;
+  }
+  .kpis {
+    gap: 10px;
+  }
+  .metric > div {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .panels {
+    grid-template-columns: minmax(0, 1.25fr) minmax(270px, 1fr);
+  }
+  .panel {
+    padding: 16px;
+  }
+}
+@media (max-width: 950px) {
+  .management {
+    display: block;
+    padding-bottom: calc(60px + env(safe-area-inset-bottom));
+  }
+  .management .rail {
+    display: none;
+  }
+  .management .dock,
+  .management .menu {
+    display: flex;
+  }
+  .management .dock {
+    background: white;
+    border-top: 1px solid var(--desk-line);
+    padding: 7px 8px calc(7px + env(safe-area-inset-bottom));
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 15;
+    gap: 2px;
+  }
+  .dock button {
+    flex: 1;
+    flex-direction: column;
+    font-size: 11px;
+    gap: 4px;
+    padding: 5px;
+    border-radius: 12px;
+    color: #765f70;
+  }
+  .dock button[aria-current] {
+    color: var(--pink);
+    background: #fff0f6;
+  }
+  .management .deskmenu {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    padding: 10px 3%;
+    background: white;
+    position: sticky;
+    top: 0;
+    z-index: 16;
+    box-shadow: 0 10px 20px #76234412;
+  }
+  .management .deskhead {
+    position: sticky;
+    top: 0;
+    z-index: 17;
+  }
+  .management .deskmenu {
+    top: 68px;
+  }
+}
+@media (max-width: 760px) {
+  .panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .management .deskhead {
+    gap: 8px;
+    padding: 11px 4%;
+    min-height: 68px;
+  }
+  .management .workspace main {
+    padding: 20px 4% 32px;
+  }
+  .tools {
+    gap: 4px;
+  }
+  .tools button,
+  .management .menu {
+    padding: 7px;
+    border-radius: 10px;
+    min-height: 36px;
+  }
+  .tools button:first-child {
+    font-size: 0;
+    gap: 0;
+    padding: 9px;
+  }
+  .metric strong {
+    font-size: 21px;
+    margin: 10px 0 4px;
+  }
+  .metric small,
+  .overview small {
+    font-size: 11px;
+  }
+  .metric svg {
+    padding: 6px;
+  }
+  .overview,
+  .panels,
+  .work {
+    gap: 13px;
+  }
+  .overview .work {
+    grid-row: 1;
+  }
+  .overview h2,
+  .management .overview h2 {
+    font-size: 16px;
+  }
+  .overview .switch button {
+    padding: 7px 10px;
+  }
+  .axis {
+    font-size: 10px;
+  }
+  .task .status {
+    font-size: 10px;
+    max-width: 30%;
+  }
+  .deskmenu button {
+    padding: 10px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 380px) {
+  .deskhead strong {
+    font-size: 13px;
+  }
+  .tools button,
+  .management .menu {
+    padding: 6px;
+  }
+  .deskhead small {
+    font-size: 10px;
+  }
+  .metric {
+    padding: 11px;
+  }
+  .metric > div {
+    font-size: 11px;
+  }
+  .metric strong {
+    font-size: 18px;
+  }
+  .overview .switch button {
+    padding: 6px 8px;
+  }
+}

@@ -33,7 +33,7 @@ export const departments: Department[] = [
   },
   {
     slug: 'essentials', name: 'Umeed Essential', icon: 'package', status: 'Now open',
-    storeUrl: '/apps/essential/index.html',
+    storeUrl: '/essential',
     short: 'Explore skincare, makeup and everyday personal care, or join Umeed as a dropshipper.',
     description: 'Umeed-owned products with direct selling, inventory and supplier operations.',
     badge: 'bg-green-100 text-green-800', dot: 'bg-pink-100 text-pink-600', gradient: 'from-pink-50 to-rose-50',

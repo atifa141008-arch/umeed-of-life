@@ -19,10 +19,10 @@
     }
   ],
   "redirects": [
-    { "source": "/essentials", "destination": "/apps/essential/index.html", "permanent": false },
-    { "source": "/essential", "destination": "/apps/essential/index.html", "permanent": false }
+    { "source": "/essentials", "destination": "/essential", "permanent": false }
   ],
   "rewrites": [
+    { "source": "/essential", "destination": "/apps/essential/index.html" },
     { "source": "/apps/life/:path*", "destination": "/apps/life/index.html" },
     { "source": "/apps/marketplace/:path*", "destination": "/apps/marketplace/index.html" },
     { "source": "/((?!api/|[.]well-known/|apps/|mobile/|mobile-worker\\.js).*)", "destination": "/index.html" }
