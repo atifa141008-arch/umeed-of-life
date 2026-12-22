@@ -21,7 +21,7 @@ const REQUIRED = ['applicant_type', 'legal_name', 'id_number', 'phone', 'address
   'store_display_name', 'store_description', 'return_address', 'support_contact']
 
 export default function Apply() {
-  const { session, role, loading, signUp, signOut, refreshProfile } = useAuth()
+  const { session, role, loading, signOut, refreshProfile } = useAuth()
   const navigate = useNavigate()
   const [step, setStep] = useState(0)
   const [form, setForm] = useState<Row>({})
@@ -29,43 +29,68 @@ export default function Apply() {
   const [docs, setDocs] = useState<Row[]>([])
   const [appId, setAppId] = useState('')
   const [error, setError] = useState('')
-  const [info, setInfo] = useState('')
+  const [retry, setRetry] = useState(0)
   const [busy, setBusy] = useState(false)
   const [agree, setAgree] = useState(false)
   const [draftLoading, setDraftLoading] = useState(false)
   const uid = session?.user.id
 
   const run = async (fn: () => Promise<void>) => {
-    setBusy(true); setError(''); setInfo('')
+    setBusy(true); setError('')
     try { await fn() } catch (e: any) { setError(e.message ?? 'Something went wrong') }
     setBusy(false)
   }
 
-  // load the saved draft (save-and-continue)
+  // Open Step 2 only after the signed-in applicant owns a saved draft.
   useEffect(() => {
-    if (!uid || role !== 'applicant') return
+    if (!uid || role !== 'applicant') {
+      setDraftLoading(false)
+      setForm({}); setBank({}); setDocs([]); setAppId(''); setStep(0)
+      return
+    }
     let on = true
     setDraftLoading(true)
-    ;(async () => {
-      let r = await supabase.from('vendor_applications').select('*').eq('user_id', uid).maybeSingle()
-      if (!r.data) { await supabase.rpc('start_vendor_application'); r = await supabase.from('vendor_applications').select('*').eq('user_id', uid).maybeSingle() }
-      const a = r.data
-      if (!on) return
-      if (!a) { setDraftLoading(false); return }
-      setForm(a); setAppId(a.id)
-      const [b, d] = await Promise.all([
+    setError('')
+    const load = async () => {
+      const read = () => supabase.from('vendor_applications').select('*').eq('user_id', uid).maybeSingle()
+      let result = await read()
+      if (result.error) throw result.error
+      if (!result.data) {
+        const start = await supabase.rpc('start_vendor_application')
+        if (start.error) throw start.error
+        result = await read()
+      }
+      const draft = result.data
+      if (result.error || !draft?.id || draft.user_id !== uid) throw new Error('Draft unavailable')
+      const [bankResult, documents] = await Promise.all([
         supabase.from('vendor_bank_details').select('*').eq('user_id', uid).maybeSingle(),
-        supabase.from('application_documents').select('*').eq('user_id', uid)])
+        supabase.from('application_documents').select('*').eq('user_id', uid),
+      ])
       if (!on) return
-      if (b.data) setBank(b.data)
-      setDocs(d.data ?? [])
-      setStep((s) => (s === 0 ? 1 : s))
-      setDraftLoading(false)
-    })()
+      if (bankResult.error || documents.error) throw new Error('Draft unavailable')
+      setForm(draft); setAppId(draft.id)
+      setBank(bankResult.data ?? {})
+      setDocs(documents.data ?? [])
+      setStep(1)
+    }
+    load().catch(() => {
+      if (on) setError('Could not load your application. Please try again.')
+    }).finally(() => { if (on) setDraftLoading(false) })
     return () => { on = false }
-  }, [uid, role])
+  }, [uid, role, retry])
 
   if (loading || draftLoading) return <Spinner />
+  if (session && !role) return <div className="mx-auto max-w-md space-y-4 p-6">
+    <ErrorNote>Could not load your account.</ErrorNote>
+    <button className="btn-red" onClick={refreshProfile}>Try again</button>
+  </div>
+  if (role === 'applicant' && (!appId || form.user_id !== uid)) {
+    if (!error) return <Spinner />
+    return <div className="mx-auto max-w-md space-y-4 p-6">
+      <ErrorNote>{error}</ErrorNote>
+      <button className="btn-red" onClick={() => setRetry(n => n + 1)}>Retry loading application</button>
+    </div>
+  }
   if (role === 'vendor') return <Navigate to="/marketplace/vendor/dashboard" replace />
   if (session && role && role !== 'applicant')
     return (
@@ -94,12 +119,26 @@ export default function Apply() {
     e.preventDefault()
     const f = new FormData(e.currentTarget)
     run(async () => {
-      const r = await signUp(String(f.get('email')).trim(), String(f.get('password')), String(f.get('name')).trim(), { intent: 'vendor' }, '/marketplace/vendor/apply')
-      if (r.error) throw new Error(r.error)
-      if (!r.hasSession) { setInfo('Account created. If your project still asks for email confirmation, turn off "Confirm email" in Supabase → Authentication → Providers → Email, then sign in at the vendor login.'); return }
-      const { error } = await supabase.rpc('start_vendor_application')
-      if (error) throw new Error(error.message)
-      refreshProfile(); setStep(1)
+      const email = String(f.get('email')).trim().toLowerCase()
+      const name = String(f.get('name')).trim()
+      const password = String(f.get('password'))
+      if (!name) throw new Error('Enter your full name.')
+      if (new TextEncoder().encode(password).length > 72) throw new Error('Choose a shorter password.')
+      const { data, error } = await supabase.functions.invoke('vendor-register', {
+        body: { name, email, password },
+      })
+      if (error || data?.code !== 'created') {
+        const response = error?.context
+        const details = response instanceof Response ? await response.json().catch(() => null) : null
+        if (details?.code === 'existing') throw new Error('This email is already registered. Sign in to continue or use a different email.')
+        if (details?.code === 'weak_password') throw new Error('Please choose a stronger password.')
+        if (details?.code === 'invalid') throw new Error('Check your name, email and password.')
+        if (response?.status === 429) throw new Error('Too many attempts. Please try again later.')
+        throw new Error('Could not start registration. Please try again or sign in if you already registered.')
+      }
+      const login = await supabase.auth.signInWithPassword({ email, password })
+      if (login.error || !login.data.session) throw new Error('Your account was created. Sign in to continue your application.')
+      // AuthContext resolves the profile. The draft loader advances the form.
     })
   }
   const saveStep = (keys: string[], next = step + 1) => (e: FormEvent) => { e.preventDefault(); run(async () => { await save(Object.fromEntries(keys.map((k) => [k, clean(form[k])]))); setStep(next) }) }
@@ -159,17 +198,17 @@ export default function Apply() {
 
       <div key={step} className="mt-6 animate-fade-in space-y-4">
         {error && <ErrorNote>{error}</ErrorNote>}
-        {info && <p className="rounded-xl bg-green-50 p-3 text-sm text-green-800">{info}</p>}
+
 
         {step === 0 && (
           <form onSubmit={createAccount} className="space-y-4">
             <p className="text-sm text-gray-600">Create your vendor account. Use an email that is not used for shopping. Already started? <Link to="/marketplace/vendor/login" className="font-semibold text-mred-600">Sign in</Link></p>
             <GoogleSignIn disabled={busy} />
-            <L t="Full name"><input name="name" required className="input" /></L>
-            <L t="Email"><input name="email" type="email" required className="input" /></L>
-            <L t="Password (8+ characters)"><input name="password" type="password" minLength={8} required className="input" /></L>
+            <L t="Full name"><input name="name" autoComplete="name" maxLength={150} required className="input" /></L>
+            <L t="Email"><input name="email" type="email" autoComplete="email" maxLength={254} required className="input" /></L>
+            <L t="Password (8+ characters)"><input name="password" type="password" autoComplete="new-password" minLength={8} required className="input" /></L>
             <p className="text-xs text-gray-500">Submitting an application does not activate your store. The Umeed team reviews every application and will approve or decline it.</p>
-            <Next label="Create account" />
+            <Next label="Create account & continue" />
           </form>
         )}
 

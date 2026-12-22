@@ -1,0 +1,3 @@
+# The registration handler validates the project API key before creating an applicant.
+[functions.vendor-register]
+verify_jwt = false

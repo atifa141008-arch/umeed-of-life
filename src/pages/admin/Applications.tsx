@@ -69,6 +69,7 @@ export default function Applications() {
         </div>
         <div className="grid items-start gap-5 lg:grid-cols-3">
           <div className="space-y-5 lg:col-span-2">
+            <Notice tone="amber">Check the applicant’s contact details during review. Vendor signup does not require proof of email ownership.</Notice>
             {GROUPS.map(([title, fields]) => (
               <Panel key={title} title={title}>
                 <dl className="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">{fields.map(([k, l]) => <div key={k}><dt className="text-xs text-gray-400">{l}</dt><dd className="mt-0.5 break-words text-ink">{sel[k] || '—'}</dd></div>)}</dl>
